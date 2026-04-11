@@ -963,6 +963,7 @@ const DEFAULT_CENTERS = [];
 /* ═══ STATE & STORAGE ═══ */
 const LS_T='settle_t_v3', LS_C='settle_c_v3', LS_CF='settle_cf_v2';
 const LS_T_SHEETS='settle_t_sheets'; // Sheets에서 받은 강사 DB 캐시
+const LS_C_SHEETS='settle_c_sheets'; // Sheets에서 받은 센터 DB 캐시
 const SKIP=new Set(['강사료','영업비']);
 const ATTEND_SET=new Set(['o','O','0','○','ㅇ']);
 
@@ -981,7 +982,7 @@ function lsSave(){
 
 const DB = {
  teachers: lsGet(LS_T_SHEETS) || lsGet(LS_T) || JSON.parse(JSON.stringify(DEFAULT_TEACHERS)),
- centers: lsGet(LS_C) || JSON.parse(JSON.stringify(DEFAULT_CENTERS)),
+ centers: lsGet(LS_C_SHEETS) || lsGet(LS_C) || JSON.parse(JSON.stringify(DEFAULT_CENTERS)),
  centerFees: lsGet(LS_CF) || JSON.parse(JSON.stringify(DEFAULT_CENTERFEES))
 };
 if(!lsGet(LS_T)) lsSave();
@@ -1018,6 +1019,19 @@ window.addEventListener('load', ()=>{
    }
   })
   .catch(() => {}); // 오프라인이면 캐시 사용
+
+ // Sheets 센터 DB 백그라운드 동기화
+ gasGet({ action: 'getCenters' })
+  .then(r => {
+   if(r.ok && r.data && r.data.length > 0){
+    DB.centers = r.data;
+    localStorage.setItem(LS_C_SHEETS, JSON.stringify(r.data));
+    if(document.getElementById('centersView')?.style.display === 'block'){
+     renderRegionStats(); renderCenterMgr(); populateTeacherFilter();
+    }
+   }
+  })
+  .catch(() => {});
 
  const session = sessionStorage.getItem('iruri_session');
  if(session && DB.teachers.find(t=>t.name===session)){
@@ -2762,6 +2776,9 @@ function saveModal(){
  const obj={name,region,fee,address,teachers:[...STATE.modalChips],source:STATE.editIdx!==null?DB.centers[STATE.editIdx].source:'수동'};
  if(STATE.editIdx!==null)DB.centers[STATE.editIdx]=obj;
  else{if(DB.centers.find(c=>norm(c.name)===norm(name))){alert('이미 등록된 센터입니다.');return;}DB.centers.push(obj);}
+ // Sheets에도 저장
+ gasPost({action:'saveCenter', center:obj}).catch(()=>{});
+ localStorage.setItem(LS_C_SHEETS, JSON.stringify(DB.centers));
  renderRegionStats();renderCenterMgr();
  }
  lsSave();closeModal();showToast('저장되었습니다');
@@ -2773,11 +2790,14 @@ function delItem(type,i){
  const deletedName = arr[i].name;
  arr.splice(i,1);lsSave();
  if(type==='teacher'){
-  // Sheets에서도 삭제
   gasPost({action:'deleteTeacher', name:deletedName}).catch(()=>{});
   localStorage.setItem(LS_T_SHEETS, JSON.stringify(DB.teachers));
   renderTeacherMgr();
- } else{renderRegionStats();renderCenterMgr();}
+ } else{
+  gasPost({action:'deleteCenter', name:deletedName}).catch(()=>{});
+  localStorage.setItem(LS_C_SHEETS, JSON.stringify(DB.centers));
+  renderRegionStats();renderCenterMgr();
+ }
  showToast('삭제되었습니다');
 }
 
