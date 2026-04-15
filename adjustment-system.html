@@ -568,6 +568,7 @@ tbody tr:hover td{background:var(--surface2);}
  </div>
  <div style="display:flex;gap:6px;">
  <button onclick="tiAutoFillDates()" style="height:30px;padding:0 12px;border-radius:8px;border:1px solid #6B6860;background:white;color:#6B6860;font-size:12px;cursor:pointer;white-space:nowrap;">📅 날짜 자동채우기</button>
+ <button id="ti-reload-schedule-btn" onclick="reloadSchedule()" style="display:none;height:30px;padding:0 12px;border-radius:8px;border:1px solid #1A7A50;background:#1A7A50;color:white;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;gap:4px;align-items:center;">📅 스케줄 불러오기</button>
  <button onclick="tiAddDayGroup()" style="height:30px;padding:0 12px;border-radius:8px;border:1px solid #1A7A50;background:#E8F5EE;color:#1A7A50;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;">+ 요일 추가</button>
  </div>
  </div>
@@ -690,7 +691,7 @@ tbody tr:hover td{background:var(--surface2);}
 <button class="nav-tab" id="nav4" onclick="switchView('changelog')" style="position:relative;">🔔 변경 이력<span id="changelogBadge" style="display:none;position:absolute;top:6px;right:4px;background:var(--red);color:white;border-radius:50%;width:16px;height:16px;font-size:10px;line-height:16px;text-align:center;font-weight:700;"></span></button>
  </div>
  <div class="topbar-right" id="topbarRight"><span class="chip">월을 선택하거나 제출 데이터를 반영하세요</span></div>
- <button id="githubUploadBtn" onclick="githubUpload()" class="btn" style="font-size:12px;background:#24292e;color:white;border-color:#24292e;font-weight:600;display:flex;align-items:center;gap:5px;" disabled=""><svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:white;animation:spin 1s linear infinite"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path></svg> 업로드 중...</button>
+ <button id="githubUploadBtn" onclick="githubUpload()" class="btn" style="font-size:12px;background:#24292e;color:white;border-color:#24292e;font-weight:600;display:flex;align-items:center;gap:5px;"><svg viewBox="0 0 98 96" style="width:14px;height:14px;fill:white;"><path d="M48.854 0C21.839 0 0 22 0 49.217c0 21.756 13.993 40.172 33.405 46.69 2.427.49 3.316-1.059 3.316-2.362 0-1.141-.08-5.052-.08-9.127-13.59 2.934-16.42-5.867-16.42-5.867-2.184-5.704-5.42-7.17-5.42-7.17-4.448-3.015.324-3.015.324-3.015 4.934.326 7.523 5.052 7.523 5.052 4.367 7.496 11.404 5.378 14.235 4.074.404-3.178 1.699-5.378 3.074-6.6-10.839-1.141-22.243-5.378-22.243-24.283 0-5.378 1.94-9.778 5.014-13.2-.485-1.222-2.184-6.275.486-13.038 0 0 4.125-1.304 13.426 5.052a46.97 46.97 0 0 1 12.214-1.63c4.125 0 8.33.571 12.213 1.63 9.302-6.356 13.427-5.052 13.427-5.052 2.67 6.763.97 11.816.485 13.038 3.155 3.422 5.015 7.822 5.015 13.2 0 18.905-11.404 23.06-22.324 24.283 1.78 1.548 3.316 4.481 3.316 9.126 0 6.6-.08 11.897-.08 13.526 0 1.304.89 2.853 3.316 2.364 19.412-6.52 33.405-24.935 33.405-46.691C97.707 22 75.788 0 48.854 0z"/></svg> GitHub 업로드</button>
  <button onclick="openGithubSettings()" title="GitHub 설정" class="btn" style="font-size:12px;background:#444d56;color:white;border-color:#444d56;padding:0 8px;">
   <svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:white;"><path d="M12 15.5A3.5 3.5 0 018.5 12 3.5 3.5 0 0112 8.5a3.5 3.5 0 013.5 3.5 3.5 3.5 0 01-3.5 3.5m7.43-2.92c.04-.32.07-.64.07-.97s-.03-.66-.07-1l2.11-1.63c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64L4.57 11c-.04.34-.07.67-.07 1s.03.65.07.97l-2.11 1.66c-.19.15-.25.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1.01c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.58 1.69-.98l2.49 1.01c.22.08.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.66z"></path></svg>
  </button>
@@ -769,38 +770,58 @@ tbody tr:hover td{background:var(--surface2);}
 <!-- 센터 관리 뷰 -->
 <div class="mgr-view" id="centersView" style="display: none;">
  <div class="mgr-wrap">
- <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
- <div><div style="font-size:18px;font-weight:600;margin-bottom:4px;">센터 관리</div>
- <div style="font-size:13px;color:var(--text2);">센터별 기본 수업료와 강사별 개별 수업료를 관리합니다. 센터를 클릭하면 강사별 수업료를 개별 확인·수정할 수 있습니다.</div></div>
- <button class="btn primary" onclick="openModal('center')"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"></path></svg>센터 추가</button>
- </div>
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px;">
+   <div>
+    <div style="font-size:18px;font-weight:600;margin-bottom:4px;">센터 관리</div>
+    <div style="font-size:13px;color:var(--text2);">센터별 수업료와 강사 스케줄을 관리합니다.</div>
+   </div>
+   <button class="btn primary" onclick="openModal('center')"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"></path></svg>센터 추가</button>
+  </div>
 
- <!-- 지역별 통계 -->
- <div class="region-stats">
- <div class="region-card total"><div class="region-label">전체</div><div class="region-num" id="rs-total">—</div><div class="region-sub">개 센터</div></div>
- <div class="region-card seoul"><div class="region-label">서울</div><div class="region-num" id="rs-seoul">—</div><div class="region-sub" id="rs-seoul-t">—</div></div>
- <div class="region-card incheon"><div class="region-label">인천</div><div class="region-num" id="rs-incheon">—</div><div class="region-sub" id="rs-incheon-t">—</div></div>
- <div class="region-card suwon"><div class="region-label">수원</div><div class="region-num" id="rs-suwon">—</div><div class="region-sub" id="rs-suwon-t">—</div></div>
- </div>
+  <!-- 지역별 통계 -->
+  <div class="region-stats">
+   <div class="region-card total"><div class="region-label">전체</div><div class="region-num" id="rs-total">—</div><div class="region-sub">개 센터</div></div>
+   <div class="region-card seoul"><div class="region-label">서울</div><div class="region-num" id="rs-seoul">—</div><div class="region-sub" id="rs-seoul-t">—</div></div>
+   <div class="region-card incheon"><div class="region-label">인천</div><div class="region-num" id="rs-incheon">—</div><div class="region-sub" id="rs-incheon-t">—</div></div>
+   <div class="region-card suwon"><div class="region-label">수원</div><div class="region-num" id="rs-suwon">—</div><div class="region-sub" id="rs-suwon-t">—</div></div>
+  </div>
 
- <div class="mgr-section">
- <div class="mgr-sec-head">
- <span>센터 목록</span><span class="badge purple" id="cCount">0개</span>
- </div>
- <div class="search-bar">
- <input class="search-input" id="cSearch" placeholder="센터명 검색..." oninput="renderCenterMgr()">
- <select class="filter-select" id="cRegion" onchange="renderCenterMgr()">
- <option value="">전체 지역</option><option>서울</option><option>인천</option><option>수원</option>
- </select>
- <select class="filter-select" id="cTeacher" onchange="renderCenterMgr()">
- <option value="">전체 강사</option>
- </select>
- </div>
- <div class="mgr-head-row mgr-row c-mgr-row">
- <div class="mgr-cell">센터명</div><div class="mgr-cell">지역</div><div class="mgr-cell">수업료</div><div class="mgr-cell">담당 강사</div><div class="mgr-cell">주소</div><div class="mgr-cell"></div>
- </div>
- <div id="cRows"></div>
- </div>
+  <!-- 뷰 탭 -->
+  <div style="display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:16px;">
+   <button id="ctab-list" onclick="switchCenterView('list')" style="padding:10px 20px;border:none;background:none;font-size:13px;font-weight:600;cursor:pointer;color:var(--green);border-bottom:2px solid var(--green);margin-bottom:-2px;font-family:inherit;">📋 전체 목록</button>
+   <button id="ctab-region" onclick="switchCenterView('region')" style="padding:10px 20px;border:none;background:none;font-size:13px;font-weight:500;cursor:pointer;color:var(--text2);border-bottom:2px solid transparent;margin-bottom:-2px;font-family:inherit;">📍 지역별</button>
+   <button id="ctab-teacher" onclick="switchCenterView('teacher')" style="padding:10px 20px;border:none;background:none;font-size:13px;font-weight:500;cursor:pointer;color:var(--text2);border-bottom:2px solid transparent;margin-bottom:-2px;font-family:inherit;">👤 강사별</button>
+  </div>
+
+  <!-- 전체 목록 뷰 -->
+  <div id="cview-list">
+   <div class="mgr-section">
+    <div class="mgr-sec-head"><span>센터 목록</span><span class="badge purple" id="cCount">0개</span></div>
+    <div class="search-bar">
+     <input class="search-input" id="cSearch" placeholder="센터명 검색..." oninput="renderCenterMgr()">
+     <select class="filter-select" id="cRegion" onchange="renderCenterMgr()">
+      <option value="">전체 지역</option><option>서울</option><option>인천</option><option>수원</option>
+     </select>
+     <select class="filter-select" id="cTeacher" onchange="renderCenterMgr()">
+      <option value="">전체 강사</option>
+     </select>
+    </div>
+    <div class="mgr-head-row mgr-row c-mgr-row">
+     <div class="mgr-cell">센터명</div><div class="mgr-cell">지역</div><div class="mgr-cell">수업료</div><div class="mgr-cell">담당 강사 / 요일</div><div class="mgr-cell">주소</div><div class="mgr-cell"></div>
+    </div>
+    <div id="cRows"></div>
+   </div>
+  </div>
+
+  <!-- 지역별 뷰 -->
+  <div id="cview-region" style="display:none;">
+   <div id="cRegionView"></div>
+  </div>
+
+  <!-- 강사별 뷰 -->
+  <div id="cview-teacher" style="display:none;">
+   <div id="cTeacherView"></div>
+  </div>
  </div>
 </div>
 
@@ -936,7 +957,7 @@ const DB = {
 };
 if(!lsGet(LS_T)) lsSave();
 
-let STATE={data:null,cur:0,tab:'detail',view:'settle',modalType:null,editIdx:null,modalChips:[],regionFilter:null};
+let STATE={data:null,cur:0,tab:'detail',view:'settle',modalType:null,editIdx:null,modalChips:[],modalSchedule:{},regionFilter:null};
 
 // 페이지 로드 시: 세션 복원 또는 로그인 화면
 
@@ -991,16 +1012,23 @@ window.addEventListener('load', ()=>{
   })
   .catch(() => {});
 
- const session = sessionStorage.getItem('iruri_session');
- if(session && DB.teachers.find(t=>t.name===session)){
- // 세션 있으면 랜딩으로
- window._loggedInTeacher = session;
- showLanding();
+ // 관리자 세션 먼저 확인
+ const adminSession = sessionStorage.getItem('iruri_admin_session');
+ if(adminSession === 'true'){
+  // 관리자 세션 있으면 바로 관리자 모드 진입
+  _enterAdminMode();
  } else {
- // 없으면 로그인 화면
- document.getElementById('modeSelectScreen').style.display='none';
- document.getElementById('loginScreen').style.display='flex';
- initLoginScreen();
+  const session = sessionStorage.getItem('iruri_session');
+  if(session && DB.teachers.find(t=>t.name===session)){
+   // 강사 세션 있으면 랜딩으로
+   window._loggedInTeacher = session;
+   showLanding();
+  } else {
+   // 없으면 로그인 화면
+   document.getElementById('modeSelectScreen').style.display='none';
+   document.getElementById('loginScreen').style.display='flex';
+   initLoginScreen();
+  }
  }
 });
 
@@ -1014,7 +1042,7 @@ function switchView(v){
  document.getElementById('historyView').style.display=v==='history'?'block':'none';
  document.getElementById('changelogView').style.display=v==='changelog'?'block':'none';
  if(v==='teachers'){renderTeacherStats();renderTeacherMgr();}
- if(v==='centers'){renderRegionStats();renderCenterMgr();populateTeacherFilter();}
+ if(v==='centers'){renderRegionStats();renderCenterMgr();populateTeacherFilter();switchCenterView(_centerView||'list');}
  if(v==='history')populateHistorySelects();
  if(v==='changelog')renderChangelog();
 }
@@ -2117,6 +2145,167 @@ function populateTeacherFilter(){
  const tnames=DB.teachers.map(t=>t.name).sort();
  sel.innerHTML=`<option value="">전체 강사</option>${tnames.map(n=>`<option value="${n}" ${n===cur?'selected':''}>${n}</option>`).join('')}`;
 }
+
+/* ═══ 센터 관리 뷰 탭 ═══ */
+let _centerView = 'list';
+
+function switchCenterView(view){
+ _centerView = view;
+ ['list','region','teacher'].forEach(v=>{
+  const pane = document.getElementById('cview-'+v);
+  const tab = document.getElementById('ctab-'+v);
+  if(pane) pane.style.display = v===view ? 'block' : 'none';
+  if(tab){
+   tab.style.color = v===view ? 'var(--green)' : 'var(--text2)';
+   tab.style.fontWeight = v===view ? '600' : '500';
+   tab.style.borderBottom = v===view ? '2px solid var(--green)' : '2px solid transparent';
+  }
+ });
+ if(view==='region') renderCenterRegionView();
+ if(view==='teacher') renderCenterTeacherView();
+}
+
+function renderCenterRegionView(){
+ const el = document.getElementById('cRegionView');
+ if(!el) return;
+ const REGIONS = ['서울','인천','수원'];
+ const REGION_COLOR = {'서울':'blue','인천':'teal','수원':'purple'};
+ const DAYS = ['월','화','수','목','금','토','일'];
+
+ el.innerHTML = REGIONS.map(region=>{
+  const centers = DB.centers.filter(c=>c.region===region)
+   .sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+  if(!centers.length) return '';
+
+  // 이 지역의 강사별로 그룹핑
+  const teacherMap = {};
+  centers.forEach(c=>{
+   (c.schedule||[]).forEach(s=>{
+    if(!teacherMap[s.teacher]) teacherMap[s.teacher]=[];
+    teacherMap[s.teacher].push({center:c, days:s.days||[]});
+   });
+   // schedule 없는 경우 teachers 배열로 폴백
+   if(!(c.schedule||[]).length){
+    (c.teachers||[]).forEach(t=>{
+     if(!teacherMap[t]) teacherMap[t]=[];
+     teacherMap[t].push({center:c, days:[]});
+    });
+   }
+  });
+
+  const teacherGroups = Object.entries(teacherMap).sort((a,b)=>a[0].localeCompare(b[0],'ko'));
+
+  const teacherHTML = teacherGroups.map(([teacher, items])=>`
+   <div style="margin-bottom:12px;border:1px solid var(--border);border-radius:10px;overflow:hidden;">
+    <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--surface2);border-bottom:1px solid var(--border);">
+     <div style="width:28px;height:28px;border-radius:50%;background:var(--green);color:white;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;">${teacher[0]}</div>
+     <span style="font-weight:600;font-size:14px;">${teacher}</span>
+     <span class="badge green" style="font-size:11px;">${items.length}개 센터</span>
+    </div>
+    <div>
+     ${items.map(({center:c, days})=>{
+      const ci = DB.centers.indexOf(c);
+      const dayBadges = days.length ? days.map(d=>`<span style="display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:5px;font-size:11px;font-weight:600;background:var(--green-bg);color:var(--green);">${d}</span>`).join('') : '<span style="font-size:11px;color:var(--text3);">요일 미등록</span>';
+      return `<div style="display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--border);font-size:13px;">
+       <span style="flex:1;font-weight:500;color:var(--green);cursor:pointer;" onclick="openModal('center',${ci})">${c.name}</span>
+       <span style="font-family:'DM Mono',monospace;font-size:12px;color:var(--text2);">${Number(c.fee||0).toLocaleString()}원</span>
+       <div style="display:flex;gap:2px;">${dayBadges}</div>
+       <button class="btn sm danger" onclick="delItem('center',${ci})" style="flex-shrink:0;"><svg viewBox="0 0 24 24" style="width:12px;height:12px;fill:currentColor;"><path d="M6 19a2 2 0 002 2h8a2 2 0 002-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
+      </div>`;
+     }).join('')}
+    </div>
+   </div>`).join('');
+
+  return `<div style="margin-bottom:24px;">
+   <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+    <span class="badge ${REGION_COLOR[region]}" style="font-size:14px;padding:4px 12px;">${region}</span>
+    <span style="font-size:13px;color:var(--text2);">${centers.length}개 센터 · ${Object.keys(teacherMap).length}명 강사</span>
+   </div>
+   ${teacherGroups.length ? teacherHTML : `<div style="padding:16px;text-align:center;color:var(--text3);font-size:13px;">담당 강사가 배정된 센터가 없어요</div>`}
+  </div>`;
+ }).join('');
+}
+
+function renderCenterTeacherView(){
+ const el = document.getElementById('cTeacherView');
+ if(!el) return;
+ const DAYS = ['월','화','수','목','금','토','일'];
+
+ // 강사별로 담당 센터 집계
+ const teacherMap = {};
+ DB.centers.forEach(c=>{
+  const processed = new Set();
+  (c.schedule||[]).forEach(s=>{
+   if(processed.has(s.teacher)) return;
+   processed.add(s.teacher);
+   if(!teacherMap[s.teacher]) teacherMap[s.teacher]={seoul:[],incheon:[],suwon:[],etc:[]};
+   const key = c.region==='서울'?'seoul':c.region==='인천'?'incheon':c.region==='수원'?'suwon':'etc';
+   teacherMap[s.teacher][key].push({center:c, days:s.days||[]});
+  });
+  // schedule 없는 경우 폴백
+  if(!(c.schedule||[]).length){
+   (c.teachers||[]).forEach(t=>{
+    if(!teacherMap[t]) teacherMap[t]={seoul:[],incheon:[],suwon:[],etc:[]};
+    const key = c.region==='서울'?'seoul':c.region==='인천'?'incheon':c.region==='수원'?'suwon':'etc';
+    teacherMap[t][key].push({center:c, days:[]});
+   });
+  }
+ });
+
+ const teachers = DB.teachers.sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+
+ el.innerHTML = teachers.map(dbT=>{
+  const data = teacherMap[dbT.name]||{seoul:[],incheon:[],suwon:[],etc:[]};
+  const all = [...data.seoul,...data.incheon,...data.suwon,...data.etc];
+  const regionBadges = [
+   data.seoul.length?`<span class="badge blue" style="font-size:11px;">서울 ${data.seoul.length}</span>`:'',
+   data.incheon.length?`<span class="badge teal" style="font-size:11px;">인천 ${data.incheon.length}</span>`:'',
+   data.suwon.length?`<span class="badge purple" style="font-size:11px;">수원 ${data.suwon.length}</span>`:'',
+  ].filter(Boolean).join('');
+
+  // 요일별 센터 집계
+  const dayMap = {};
+  all.forEach(({center:c, days})=>{
+   days.forEach(d=>{
+    if(!dayMap[d]) dayMap[d]=[];
+    dayMap[d].push(c.name);
+   });
+  });
+  const daySchedule = DAYS.filter(d=>dayMap[d]).map(d=>
+   `<div style="display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px dashed var(--border);">
+    <span style="width:26px;height:26px;line-height:26px;text-align:center;border-radius:6px;background:var(--green);color:white;font-size:12px;font-weight:700;flex-shrink:0;">${d}</span>
+    <div style="display:flex;flex-wrap:wrap;gap:4px;padding-top:3px;">${dayMap[d].map(n=>`<span style="font-size:12px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:2px 8px;">${n}</span>`).join('')}</div>
+   </div>`
+  ).join('');
+
+  const isOpen = `ct-${dbT.name.replace(/\s/g,'-')}`;
+  return `<div style="border:1px solid var(--border);border-radius:12px;margin-bottom:10px;overflow:hidden;">
+   <div style="display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer;background:white;" onclick="toggleTeacherCenterDetail('${isOpen}')">
+    <div style="width:36px;height:36px;border-radius:50%;background:var(--green);color:white;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;flex-shrink:0;">${dbT.name[0]}</div>
+    <div style="flex:1;">
+     <div style="font-weight:600;font-size:14px;margin-bottom:3px;">${dbT.name}</div>
+     <div style="display:flex;gap:4px;flex-wrap:wrap;">${regionBadges||'<span style="font-size:11px;color:var(--text3);">배정된 센터 없음</span>'}</div>
+    </div>
+    <div style="font-size:12px;font-weight:600;color:var(--green);">${all.length}개 센터</div>
+    <span style="color:var(--text3);font-size:16px;" id="${isOpen}-arrow">▾</span>
+   </div>
+   <div id="${isOpen}" style="display:none;border-top:1px solid var(--border);padding:12px 16px;background:var(--bg);">
+    ${daySchedule||'<div style="text-align:center;color:var(--text3);padding:12px;font-size:13px;">요일 스케줄이 등록되지 않았어요. 센터 수정에서 요일을 등록해주세요.</div>'}
+    ${all.length?`<div style="margin-top:8px;"><div style="font-size:11px;font-weight:600;color:var(--text3);margin-bottom:6px;">전체 담당 센터</div><div style="display:flex;flex-wrap:wrap;gap:4px;">${all.map(({center:c})=>`<span onclick="openModal('center',${DB.centers.indexOf(c)})" style="font-size:12px;background:white;border:1px solid var(--green);border-radius:6px;padding:3px 10px;cursor:pointer;color:var(--green);">${c.name}</span>`).join('')}</div></div>`:''}
+   </div>
+  </div>`;
+ }).join('');
+}
+
+function toggleTeacherCenterDetail(id){
+ const el = document.getElementById(id);
+ const arrow = document.getElementById(id+'-arrow');
+ if(!el) return;
+ const isOpen = el.style.display !== 'none';
+ el.style.display = isOpen ? 'none' : 'block';
+ if(arrow) arrow.textContent = isOpen ? '▾' : '▴';
+}
+
 function renderCenterMgr(){
  const q=document.getElementById('cSearch')?.value.toLowerCase()||'';
  const rf=document.getElementById('cRegion')?.value||'';
@@ -2135,7 +2324,12 @@ function renderCenterMgr(){
  ?`<div style="padding:20px;text-align:center;color:var(--text3);font-size:13px;">결과가 없습니다.</div>`
  :list.map(c=>{
  const i=DB.centers.indexOf(c);
- const chips=(c.teachers||[]).map(t=>`<span class="badge green" style="font-size:11px;white-space:nowrap;">${t}</span>`).join(' ');
+ const chips=(c.teachers||[]).map(t=>{
+  const sched = (c.schedule||[]).find(s=>s.teacher===t);
+  const days = sched?.days||[];
+  const dayStr = days.length ? ` <span style="font-size:10px;color:var(--green);opacity:.8;">${days.join('·')}</span>` : '';
+  return `<span class="badge green" style="font-size:11px;white-space:nowrap;">${t}${dayStr}</span>`;
+ }).join(' ');
  // 강사별 수업료 조합 목록
  const feeRows=(c.teachers||[]).map(t=>{
  const key=`${c.name}|${t}`;
@@ -2244,6 +2438,14 @@ function openModal(type,idx=null,prefillName=''){
  updateFeeHint();
  } else {
  STATE.modalChips=[...(item?.teachers||[])];
+ // 스케줄 복원
+ STATE.modalSchedule={};
+ if(item?.schedule){
+  item.schedule.forEach(s=>{ STATE.modalSchedule[s.teacher]=s.days||[]; });
+ } else {
+  // 기존 데이터 호환: teachers 배열만 있는 경우 빈 스케줄로 초기화
+  (item?.teachers||[]).forEach(t=>{ STATE.modalSchedule[t]=[]; });
+ }
  document.getElementById('modalDesc').textContent='마스터 수업료가 강사 입력값보다 우선 적용됩니다. 담당 강사를 등록하면 강사별 센터 조회가 가능합니다.';
  const tOptions=DB.teachers.map(t=>`<option value="${t.name}">${t.name}</option>`).join('');
  document.getElementById('modalBody').innerHTML=`
@@ -2280,9 +2482,42 @@ function openModal(type,idx=null,prefillName=''){
  setTimeout(()=>document.getElementById('fi_name')?.focus(),50);
 }
 
-function renderChips(){return STATE.modalChips.map((t,i)=>`<span class="t-chip">${t}<span class="rm" onclick="rmChip(${i})">×</span></span>`).join('');}
-function addChip(){const sel=document.getElementById('fi_tAdd');if(!sel)return;const v=sel.value;if(v&&!STATE.modalChips.includes(v)){STATE.modalChips.push(v);document.getElementById('chipContainer').innerHTML=renderChips();}}
-function rmChip(i){STATE.modalChips.splice(i,1);document.getElementById('chipContainer').innerHTML=renderChips();}
+function renderChips(){
+ const DAYS=['월','화','수','목','금','토','일'];
+ return STATE.modalChips.map((t,i)=>{
+  const sel=STATE.modalSchedule[t]||[];
+  const dayBtns=DAYS.map(d=>{
+   const active=sel.includes(d);
+   return `<button type="button" onclick="toggleScheduleDay('${t}','${d}')" style="width:26px;height:24px;border-radius:5px;border:1.5px solid ${active?'var(--green)':'var(--border)'};background:${active?'var(--green)':'white'};color:${active?'white':'var(--text3)'};font-size:11px;font-weight:600;cursor:pointer;padding:0;">${d}</button>`;
+  }).join('');
+  return `<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--bg);border-radius:8px;margin-bottom:4px;flex-wrap:wrap;">
+   <span class="t-chip" style="margin:0;">${t}<span class="rm" onclick="rmChip(${i})">×</span></span>
+   <div style="display:flex;gap:3px;flex-wrap:wrap;">${dayBtns}</div>
+  </div>`;
+ }).join('')||'<div style="color:var(--text3);font-size:12px;padding:4px 0;">담당 강사를 추가하고 수업 요일을 선택하세요</div>';
+}
+function toggleScheduleDay(teacher, day){
+ if(!STATE.modalSchedule[teacher]) STATE.modalSchedule[teacher]=[];
+ const idx=STATE.modalSchedule[teacher].indexOf(day);
+ if(idx>=0) STATE.modalSchedule[teacher].splice(idx,1);
+ else STATE.modalSchedule[teacher].push(day);
+ document.getElementById('chipContainer').innerHTML=renderChips();
+}
+function addChip(){
+ const sel=document.getElementById('fi_tAdd');if(!sel)return;
+ const v=sel.value;
+ if(v&&!STATE.modalChips.includes(v)){
+  STATE.modalChips.push(v);
+  if(!STATE.modalSchedule[v]) STATE.modalSchedule[v]=[];
+  document.getElementById('chipContainer').innerHTML=renderChips();
+ }
+}
+function rmChip(i){
+ const name=STATE.modalChips[i];
+ STATE.modalChips.splice(i,1);
+ delete STATE.modalSchedule[name];
+ document.getElementById('chipContainer').innerHTML=renderChips();
+}
 
 function updateFeeHint(){
  const t=document.getElementById('fi_feeType')?.value;if(!t)return;
@@ -2321,7 +2556,8 @@ function saveModal(){
  const fee=parseFloat(document.getElementById('fi_fee')?.value);
  if(isNaN(fee)||fee<=0){alert('수업료를 입력하세요.');return;}
  const address=document.getElementById('fi_addrSearch')?.value.trim()||'';
- const obj={name,region,fee,address,teachers:[...STATE.modalChips],source:STATE.editIdx!==null?DB.centers[STATE.editIdx].source:'수동'};
+ const schedule = STATE.modalChips.map(t=>({teacher:t, days:STATE.modalSchedule[t]||[]}));
+ const obj={name,region,fee,address,teachers:[...STATE.modalChips],schedule,source:STATE.editIdx!==null?DB.centers[STATE.editIdx].source:'수동'};
  if(STATE.editIdx!==null){
   const prev=JSON.parse(JSON.stringify(DB.centers));
   const old=DB.centers[STATE.editIdx];
@@ -2920,6 +3156,89 @@ function restoreChangelog(id){
  } catch(err){ showToast('되돌리기 실패: '+err.message); }
 }
 
+
+/* ═══ 관리자 자동 로그아웃 타이머 (30분) ═══ */
+const ADMIN_TIMEOUT_MS = 30 * 60 * 1000; // 30분
+const ADMIN_WARN_MS = 5 * 60 * 1000;     // 경고 5분 전
+let _adminTimer = null;
+let _adminWarnTimer = null;
+let _adminTimerStart = null;
+
+function startAdminAutoLogout(){
+ stopAdminAutoLogout();
+ _adminTimerStart = Date.now();
+ // 활동 감지 이벤트
+ ['mousemove','mousedown','keydown','touchstart','click','scroll'].forEach(ev=>{
+  document.addEventListener(ev, resetAdminTimer, { passive: true });
+ });
+ _setAdminTimers();
+}
+
+function _setAdminTimers(){
+ _adminTimer = setTimeout(()=>{
+  // 30분 경과 → 자동 로그아웃
+  removeAdminAutoLogoutUI();
+  sessionStorage.removeItem('iruri_admin_session');
+  stopAdminAutoLogout();
+  // 모달로 알림 후 모드 선택 화면으로
+  alert('30분 동안 활동이 없어 관리자 모드에서 로그아웃됐어요.');
+  adminLogout();
+ }, ADMIN_TIMEOUT_MS);
+
+ _adminWarnTimer = setTimeout(()=>{
+  showAdminTimeoutWarning();
+ }, ADMIN_TIMEOUT_MS - ADMIN_WARN_MS);
+}
+
+function resetAdminTimer(){
+ if(!sessionStorage.getItem('iruri_admin_session')) return;
+ clearTimeout(_adminTimer);
+ clearTimeout(_adminWarnTimer);
+ removeAdminAutoLogoutUI();
+ _adminTimerStart = Date.now();
+ _setAdminTimers();
+}
+
+function stopAdminAutoLogout(){
+ clearTimeout(_adminTimer);
+ clearTimeout(_adminWarnTimer);
+ _adminTimer = null;
+ _adminWarnTimer = null;
+ ['mousemove','mousedown','keydown','touchstart','click','scroll'].forEach(ev=>{
+  document.removeEventListener(ev, resetAdminTimer);
+ });
+}
+
+function showAdminTimeoutWarning(){
+ removeAdminAutoLogoutUI();
+ const bar = document.createElement('div');
+ bar.id = 'admin-timeout-bar';
+ bar.style.cssText = 'position:fixed;bottom:0;left:0;right:0;background:#E53935;color:white;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;z-index:9998;font-size:13px;font-weight:500;box-shadow:0 -2px 8px rgba(0,0,0,.2);';
+ bar.innerHTML = `
+  <div style="display:flex;align-items:center;gap:10px;">
+   <span style="font-size:18px;">⏰</span>
+   <span id="admin-timeout-text">5분 후 자동 로그아웃됩니다. 계속 사용하려면 아무 곳이나 클릭하세요.</span>
+  </div>
+  <button onclick="resetAdminTimer()" style="padding:6px 14px;border-radius:6px;border:1.5px solid white;background:transparent;color:white;font-size:12px;font-weight:600;cursor:pointer;">계속 사용</button>`;
+ document.body.appendChild(bar);
+
+ // 카운트다운 업데이트
+ const countdown = setInterval(()=>{
+  const remaining = Math.ceil(((_adminTimerStart + ADMIN_TIMEOUT_MS) - Date.now()) / 1000);
+  const textEl = document.getElementById('admin-timeout-text');
+  if(!textEl || !document.getElementById('admin-timeout-bar')){ clearInterval(countdown); return; }
+  if(remaining <= 0){ clearInterval(countdown); return; }
+  const min = Math.floor(remaining / 60);
+  const sec = remaining % 60;
+  const timeStr = min > 0 ? `${min}분 ${sec}초` : `${sec}초`;
+  textEl.textContent = `${timeStr} 후 자동 로그아웃됩니다. 계속 사용하려면 아무 곳이나 클릭하세요.`;
+ }, 1000);
+}
+
+function removeAdminAutoLogoutUI(){
+ document.getElementById('admin-timeout-bar')?.remove();
+}
+
 function showToast(msg){const el=document.getElementById('saveToast');el.textContent='✓ '+msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2200);}
 
 /* ═══ GITHUB 업로드 ═══ */
@@ -3055,52 +3374,53 @@ function doLogin(){
  // DB에 존재하는 강사인지 확인
  const dbTeacher = DB.teachers.find(t=>t.name===name);
  if(!dbTeacher){
- err.textContent=`"${name}" 강사를 찾을 수 없어요. 이름을 정확히 입력해주세요.`;
- err.style.display='block'; return;
+  err.textContent=`"${name}" 강사를 찾을 수 없어요. 이름을 정확히 입력해주세요.`;
+  err.style.display='block'; return;
  }
-
- // 로딩 표시
- const btn = document.querySelector('#login-form button[onclick="doLogin()"]');
- if(btn){ btn.disabled=true; btn.textContent='확인 중...'; }
  err.style.display='none';
 
- // 1차: Sheets에서 확인
- gasPost({ action:'loginCheck', teacher:name, hashedPw:simpleHash(pw) })
- .then(r=>{
- if(r.ok){
- // Sheets 로그인 성공
- loginSuccess(name);
- } else if(r.message==='가입되지 않은 계정'){
- // Sheets에 없으면 localStorage fallback (기존 계정 마이그레이션)
+ const hashed = simpleHash(pw);
  const accounts = getTeacherAccounts();
- if(accounts[name] && accounts[name]===simpleHash(pw)){
- // localStorage에 있는 계정 → Sheets에 자동 등록 후 로그인
- gasPost({ action:'signupAccount', teacher:name, hashedPw:simpleHash(pw) })
- .then(()=>loginSuccess(name))
- .catch(()=>loginSuccess(name)); // 실패해도 일단 로그인
- } else {
- err.textContent='가입되지 않은 계정입니다. 회원가입 탭에서 가입해주세요.';
- err.style.display='block';
+
+ // ── 즉시 로그인: localStorage에 계정이 있으면 GAS 대기 없이 바로 진입 ──
+ if(accounts[name] && accounts[name]===hashed){
+  loginSuccess(name);
+  // 백그라운드: GAS 동기화 (결과와 무관하게 UX에 영향 없음)
+  gasPost({ action:'loginCheck', teacher:name, hashedPw:hashed })
+   .then(r=>{
+    if(r.message==='가입되지 않은 계정'){
+     gasPost({ action:'signupAccount', teacher:name, hashedPw:hashed }).catch(()=>{});
+    }
+   }).catch(()=>{});
+  return;
  }
- } else {
- err.textContent='비밀번호가 틀렸습니다';
- err.style.display='block';
- }
- })
- .catch(()=>{
- // 네트워크 오류 → localStorage fallback
- const accounts = getTeacherAccounts();
- if(accounts[name] && accounts[name]===simpleHash(pw)){
- loginSuccess(name);
- showTiToast('⚠️ 오프라인 모드로 로그인됐어요');
- } else {
- err.textContent='서버 연결 실패. 잠시 후 다시 시도해주세요.';
- err.style.display='block';
- }
- })
- .finally(()=>{
- if(btn){ btn.disabled=false; btn.textContent='로그인'; }
- });
+
+ // ── localStorage에 없으면 GAS 검증 필요 (첫 로그인 또는 새 기기) ──
+ const btn = document.querySelector('#login-form button[onclick="doLogin()"]');
+ if(btn){ btn.disabled=true; btn.textContent='확인 중...'; }
+
+ gasPost({ action:'loginCheck', teacher:name, hashedPw:hashed })
+  .then(r=>{
+   if(r.ok){
+    // GAS 로그인 성공 → localStorage에도 캐시 저장
+    accounts[name] = hashed;
+    localStorage.setItem(TEACHER_ACCOUNTS_KEY, JSON.stringify(accounts));
+    loginSuccess(name);
+   } else if(r.message==='가입되지 않은 계정'){
+    err.textContent='가입되지 않은 계정입니다. 회원가입 탭에서 가입해주세요.';
+    err.style.display='block';
+   } else {
+    err.textContent='비밀번호가 틀렸습니다';
+    err.style.display='block';
+   }
+  })
+  .catch(()=>{
+   err.textContent='서버 연결 실패. 잠시 후 다시 시도해주세요.';
+   err.style.display='block';
+  })
+  .finally(()=>{
+   if(btn){ btn.disabled=false; btn.textContent='로그인'; }
+  });
 }
 
 function loginSuccess(name){
@@ -3239,10 +3559,24 @@ function goTeacherFromLanding(){
 // 로그아웃 (수동) - sessionStorage 클리어
 function doLogout(){
  sessionStorage.removeItem('iruri_session');
+ sessionStorage.removeItem('iruri_admin_session');
+ stopAdminAutoLogout();
  window._loggedInTeacher = null;
+ document.getElementById('adminTopbar').style.display='none';
  document.getElementById('modeSelectScreen').style.display='none';
  document.getElementById('loginScreen').style.display='flex';
  initLoginScreen();
+}
+
+function adminLogout(){
+ sessionStorage.removeItem('iruri_admin_session');
+ stopAdminAutoLogout();
+ removeAdminAutoLogoutUI();
+ document.getElementById('adminTopbar').style.display='none';
+ ['settleView','teachersView','centersView','historyView','changelogView'].forEach(id=>{
+  const el=document.getElementById(id); if(el) el.style.display='none';
+ });
+ document.getElementById('modeSelectScreen').style.display='flex';
 }
 
 function showAdminLogin(){
@@ -3258,24 +3592,19 @@ function checkAdminPw(){
  const pw = document.getElementById('adminPwInput').value;
  if(!pw){ document.getElementById('adminPwError').style.display='block'; return; }
 
- // 1차: 해시 로컬 검증
+ // 로컬 해시 검증
  if(simpleHash(pw) !== ADMIN_PW_HASH){
   document.getElementById('adminPwError').style.display = 'block';
   document.getElementById('adminPwInput').select();
   return;
  }
 
- // 2차: Sheets에서 관리자 계정 추가 검증 (온라인 시)
- const btn = document.querySelector('#adminLoginModal button[onclick="checkAdminPw()"]');
- if(btn){ btn.disabled=true; btn.textContent='확인 중...'; }
+ // 로컬 해시 통과 → 즉시 진입
+ sessionStorage.setItem('iruri_admin_session', 'true');
+ _enterAdminMode();
 
- // Sheets 검증 (실패해도 로컬 해시 통과하면 진입 허용)
- gasPost({ action:'loginCheck', teacher:'관리자', hashedPw:simpleHash(pw) })
-  .catch(()=>({ok:true})) // 오프라인이면 통과
-  .then(()=>{
-   if(btn){ btn.disabled=false; btn.textContent='로그인'; }
-   _enterAdminMode();
-  });
+ // 백그라운드: GAS 동기화 (UX에 영향 없음)
+ gasPost({ action:'loginCheck', teacher:'관리자', hashedPw:simpleHash(pw) }).catch(()=>{});
 }
 
 function _enterAdminMode(){
@@ -3289,6 +3618,7 @@ function _enterAdminMode(){
  goHome();
  checkAndApplyRaises();
  checkPendingSubmissions();
+ startAdminAutoLogout(); // 자동 로그아웃 타이머 시작
 }
 
 /* ═══ 강사료 자동 인상 ═══ */
@@ -3343,19 +3673,25 @@ function checkAndApplyRaises(){
 }
 
 function checkPendingSubmissions(){
- // Sheets에서 대기 중인 제출 확인
+ // 이미 반영 처리한 제출 목록 (GAS 삭제 전 중복 표시 방지)
+ let applied = [];
+ try{ applied = JSON.parse(localStorage.getItem('ti_submissions_applied')||'[]'); }catch{}
+
  gasGet({ action:'getSubmissions' })
- .then(r=>{
- if(r.ok && r.data && r.data.length){
- _showSubmissionBanner(r.data);
- }
- })
- .catch(()=>{
- // 오프라인 fallback: localStorage 확인
- let subs = [];
- try{ subs = JSON.parse(localStorage.getItem('ti_submissions')||'[]'); }catch{}
- if(subs.length) _showSubmissionBanner(subs);
- });
+  .then(r=>{
+   if(!r.ok || !r.data || !r.data.length) return;
+   // 이미 반영한 항목은 제외
+   const pending = r.data.filter(s=>
+    !applied.some(a=>a.name===s.name && a.yearMonth===s.yearMonth)
+   );
+   if(pending.length) _showSubmissionBanner(pending);
+  })
+  .catch(()=>{
+   // 오프라인 fallback: localStorage 확인
+   let subs = [];
+   try{ subs = JSON.parse(localStorage.getItem('ti_submissions')||'[]'); }catch{}
+   if(subs.length) _showSubmissionBanner(subs);
+  });
 }
 
 function _showSubmissionBanner(subs){
@@ -3388,26 +3724,49 @@ function dismissSubmissions(){
 }
 
 function loadSubmissions(){
- gasGet({ action:'getSubmissions' })
- .then(r=>{
- if(!r.ok || !r.data || !r.data.length){
- showToast('제출된 데이터가 없어요'); return;
+ // ── 즉시 반영: localStorage 캐시 먼저 사용 ──
+ let cachedSubs = [];
+ try{ cachedSubs = JSON.parse(localStorage.getItem('ti_submissions')||'[]'); }catch{}
+
+ if(cachedSubs.length){
+  _applySubmissions(cachedSubs);
+  localStorage.removeItem('ti_submissions'); // 반영 후 즉시 삭제
+  // 반영 완료 목록 저장 (GAS 삭제 지연 시 중복 표시 방지, 24시간 후 자동 만료)
+  const appliedKey = 'ti_submissions_applied';
+  let applied = [];
+  try{ applied = JSON.parse(localStorage.getItem(appliedKey)||'[]'); }catch{}
+  const now = Date.now();
+  applied = applied.filter(a=>(now - a.appliedAt) < 86400000); // 24시간 내 것만 유지
+  cachedSubs.forEach(s=> applied.push({name:s.name, yearMonth:s.yearMonth, appliedAt:now}));
+  localStorage.setItem(appliedKey, JSON.stringify(applied));
+  // 백그라운드: GAS에서도 삭제 처리
+  cachedSubs.forEach(s=>{
+   gasPost({ action:'deleteSubmission', teacher:s.name, yearMonth:s.yearMonth }).catch(()=>{});
+  });
+  return;
  }
- const subs = r.data;
- _applySubmissions(subs);
- // Sheets에서 반영 처리 (반영여부 = Y)
- subs.forEach(s=>{
- gasPost({ action:'deleteSubmission', teacher:s.name, yearMonth:s.yearMonth }).catch(()=>{});
- });
- })
- .catch(()=>{
- // 오프라인 fallback
- let subs = [];
- try{ subs = JSON.parse(localStorage.getItem('ti_submissions')||'[]'); }catch{}
- if(!subs.length){ showToast('제출된 데이터가 없어요'); return; }
- _applySubmissions(subs);
- localStorage.removeItem('ti_submissions');
- });
+
+ // localStorage에 없으면 GAS에서 조회
+ gasGet({ action:'getSubmissions' })
+  .then(r=>{
+   if(!r.ok || !r.data || !r.data.length){ showToast('제출된 데이터가 없어요'); return; }
+   const subs = r.data;
+   _applySubmissions(subs);
+   localStorage.removeItem('ti_submissions');
+   // 반영 완료 목록 저장
+   const appliedKey = 'ti_submissions_applied';
+   let applied2 = [];
+   try{ applied2 = JSON.parse(localStorage.getItem(appliedKey)||'[]'); }catch{}
+   const now2 = Date.now();
+   applied2 = applied2.filter(a=>(now2 - a.appliedAt) < 86400000);
+   subs.forEach(s=> applied2.push({name:s.name, yearMonth:s.yearMonth, appliedAt:now2}));
+   localStorage.setItem(appliedKey, JSON.stringify(applied2));
+   // 백그라운드: GAS에서도 삭제
+   subs.forEach(s=>{
+    gasPost({ action:'deleteSubmission', teacher:s.name, yearMonth:s.yearMonth }).catch(()=>{});
+   });
+  })
+  .catch(()=>{ showToast('서버 연결 실패. 잠시 후 다시 시도해주세요.'); });
 }
 
 function _applySubmissions(subs){
@@ -3424,6 +3783,17 @@ function _applySubmissions(subs){
  dismissSubmissions();
  renderSettle();
  showToast(`${subs.length}명의 수업기록표가 반영됐어요`);
+ // 반영 후 해당 월의 삭제 이력 제거 (반영으로 덮어써졌으므로 되돌리기 불필요)
+ try{
+  const ym = subs[0]?.yearMonth||'';
+  if(ym){
+   const log = getChangelog().filter(e=>
+    !((e.type==='record_delete'||e.type==='month_delete') && (e.snapshot?.ym===ym||e.desc?.includes(ym)))
+   );
+   saveChangelog(log);
+   if(typeof renderChangelog==='function' && document.getElementById('changelogView')?.style.display==='block') renderChangelog();
+  }
+ }catch(e){}
  const tr = document.getElementById('topbarRight');
  if(tr && !tr.querySelector('[onclick="switchToTeacherMode()"]')){
  const btn = document.createElement('button');
@@ -3584,6 +3954,13 @@ document.addEventListener('change', function(e){
 });
 
 function tiAddDayGroup(){
+ // 스케줄 새로고침 버튼 표시 여부 업데이트
+ const teacher = document.getElementById('ti-teacher')?.value;
+ const scheduleBtn = document.getElementById('ti-reload-schedule-btn');
+ if(scheduleBtn){
+  const hasSchedule = teacher && getTeacherSchedule(teacher).length > 0;
+  scheduleBtn.style.display = hasSchedule ? 'inline-flex' : 'none';
+ }
  const used = new Set(tiDayGroups.map(g=>g.day));
  const next = DAYS_ORDER.find(d=>!used.has(d));
  if(!next){ showTiToast('모든 요일이 추가됐어요'); return; }
@@ -3988,22 +4365,80 @@ function renderTiImages(files){
  });
 }
 
+
+function reloadSchedule(){
+ const teacher = document.getElementById('ti-teacher')?.value;
+ if(!teacher) return;
+ const schedule = getTeacherSchedule(teacher);
+ if(!schedule.length){ showTiToast('등록된 스케줄이 없어요'); return; }
+ if(!confirm(`${teacher} 강사의 스케줄로 초기화할까요?\n현재 입력된 내용이 사라집니다.`)) return;
+ const year = parseInt(document.getElementById('ti-year').value);
+ const month = parseInt(document.getElementById('ti-month').value);
+ const dates = calcDatesForMonth(year, month);
+ tiDayGroups = schedule.map(s=>({
+  day: s.day,
+  dates: dates[s.day]||[],
+  centers: s.centers.map(c=>({name:c, attend:['','','','','']}))
+ }));
+ renderTiLedger();
+ showTiToast(`📅 스케줄이 초기화됐어요`);
+}
 function onTeacherSelect(){
  const teacher = document.getElementById('ti-teacher').value;
  // 계좌번호 자동 채우기
  if(teacher){
- const dbT = DB.teachers.find(t=>t.name===teacher);
- if(dbT?.account){
- document.getElementById('ti-account').value = dbT.account;
+  const dbT = DB.teachers.find(t=>t.name===teacher);
+  if(dbT?.account) document.getElementById('ti-account').value = dbT.account;
+
+  // ── 스케줄 자동 채우기 ──
+  const schedule = getTeacherSchedule(teacher);
+  if(schedule.length > 0){
+   const year = parseInt(document.getElementById('ti-year').value);
+   const month = parseInt(document.getElementById('ti-month').value);
+   const dates = calcDatesForMonth(year, month);
+   tiDayGroups = schedule.map(s=>({
+    day: s.day,
+    dates: dates[s.day]||[],
+    centers: s.centers.map(c=>({name:c, attend:['','','','','']}))
+   }));
+   showTiToast(`📅 ${teacher} 강사의 스케줄을 불러왔어요`);
+  } else {
+   // 스케줄 없으면 기본 월~금
+   const year = parseInt(document.getElementById('ti-year').value);
+   const month = parseInt(document.getElementById('ti-month').value);
+   const dates = calcDatesForMonth(year, month);
+   tiDayGroups = ['월','화','수','목','금'].map(day=>({
+    day, dates: dates[day]||[], centers:[{name:'',attend:['','','','','']}]
+   }));
+  }
  }
- }
- // 렌더링 후 정산 요약 갱신 (renderTiLedger가 DOM 재구성하므로 이후에 호출)
+ // 렌더링 후 정산 요약 갱신
  renderTiLedger();
  if(teacher){
- tiUpdateSettleSummary(teacher);
+  tiUpdateSettleSummary(teacher);
  } else {
- document.getElementById('ti-settle-summary').style.display = 'none';
+  document.getElementById('ti-settle-summary').style.display = 'none';
  }
+}
+
+// 강사의 센터별 스케줄 조회 (교시 순서 반영)
+function getTeacherSchedule(teacher){
+ const result = {}; // {요일: [{name, order}, ...]}
+ DB.centers.forEach(c=>{
+  if(!c.schedule) return;
+  const s = c.schedule.find(s=>s.teacher===teacher);
+  if(!s||!s.days||!s.days.length) return;
+  s.days.forEach(day=>{
+   if(!result[day]) result[day]=[];
+   result[day].push({name:c.name, order:s.order||99});
+  });
+ });
+ // 요일 순 정렬, 같은 요일 내 교시 순서대로
+ const ORDER=['월','화','수','목','금','토','일'];
+ return ORDER.filter(d=>result[d]).map(d=>({
+  day:d,
+  centers: result[d].sort((a,b)=>a.order-b.order).map(x=>x.name)
+ }));
 }
 
 function tiUpdateSettleSummary(teacher){
