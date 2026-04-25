@@ -3,7 +3,7 @@
 <meta charset="UTF-8">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://dkfptmzld.github.io/iruri/adjustment-system.html">
-<meta property="og:title" content="수업기록표 정산 시스템 v11.20">
+<meta property="og:title" content="수업기록표 정산 시스템 v11.21">
 <meta property="og:description" content="이루리 실버 아카데미 수업기록표 정산 시스템">
 <meta property="og:image" content="https://dkfptmzld.github.io/iruri/og-image.png">
 <meta property="og:image:type" content="image/png">
@@ -12,12 +12,12 @@
 <meta property="og:site_name" content="이루리 실버 아카데미">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="수업기록표 정산 시스템 v11.20">
+<meta name="twitter:title" content="수업기록표 정산 시스템 v11.21">
 <meta name="twitter:description" content="이루리 실버 아카데미 수업기록표 정산 시스템">
 <meta name="twitter:image" content="https://dkfptmzld.github.io/iruri/og-image.png">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>수업기록표 정산 시스템 v11.20</title>
+<title>수업기록표 정산 시스템 v11.21</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
 :root{
@@ -537,7 +537,7 @@ tbody tr:hover td{background:var(--surface2);}
  <div style="font-size:13px;color:#888;">비밀번호를 입력해주세요</div>
  </div>
  <input id="adminPwInput" type="password" placeholder="비밀번호" style="width: 100%; height: 42px; border: 1.5px solid rgb(224, 224, 224); border-radius: 10px; padding: 0px 14px; font-size: 14px; outline: none; box-sizing: border-box;" onfocus="this.style.borderColor='#1A7A50'" onblur="this.style.borderColor='#e0e0e0'" onkeydown="if(event.key==='Enter')checkAdminPw()">
- <div id="adminPwError" style="color: rgb(229, 57, 53); font-size: 12px; margin-top: 6px; display: block;">비밀번호가 틀렸습니다</div>
+ <div id="adminPwError" style="color:#e53935;font-size:12px;margin-top:6px;display:none;">비밀번호가 틀렸습니다</div>
  <div style="display:flex;gap:8px;margin-top:20px;">
  <button onclick="document.getElementById('adminLoginModal').style.display='none'" style="flex:1;height:40px;border:1px solid #ddd;border-radius:8px;background:white;cursor:pointer;font-size:13px;">취소</button>
  <button onclick="checkAdminPw()" style="flex:1;height:40px;border:none;border-radius:8px;background:#1A7A50;color:white;cursor:pointer;font-size:13px;font-weight:600;">로그인</button>
@@ -728,7 +728,7 @@ tbody tr:hover td{background:var(--surface2);}
  <button class="nav-tab" id="nav1" onclick="switchView('teachers')">👥 강사 관리</button>
  <button class="nav-tab" id="nav2" onclick="switchView('centers')">🏢 센터 관리</button>
  <button class="nav-tab" id="nav3" onclick="switchView('history')">📈 성장추이</button>
-<button class="nav-tab" id="nav4" onclick="switchView('changelog')" style="position:relative;">🔔 변경 이력<span id="changelogBadge" style="display: block; position: absolute; top: 6px; right: 4px; background: var(--red); color: white; border-radius: 50%; width: 16px; height: 16px; font-size: 10px; line-height: 16px; text-align: center; font-weight: 700;">6</span></button>
+<button class="nav-tab" id="nav4" onclick="switchView('changelog')" style="position:relative;">🔔 변경 이력<span id="changelogBadge" style="display: block; position: absolute; top: 6px; right: 4px; background: var(--red); color: white; border-radius: 50%; width: 16px; height: 16px; font-size: 10px; line-height: 16px; text-align: center; font-weight: 700;">3</span></button>
  </div>
  <div id="adminTimerChip" style="display: flex; align-items: center; gap: 6px; padding: 4px 10px; background: var(--green-bg); border-color: var(--green); border-top-style: ; border-top-width: ; border-right-style: ; border-right-width: ; border-bottom-style: ; border-bottom-width: ; border-left-style: ; border-left-width: ; border-image-source: ; border-image-slice: ; border-image-width: ; border-image-outset: ; border-image-repeat: ; border-radius: 20px; font-size: 12px; font-weight: 600; color: var(--green); white-space: nowrap; cursor: default;" title="남은 세션 시간 (활동 시 자동 갱신)">
   <svg viewBox="0 0 24 24" style="width:13px;height:13px;fill:var(--green);flex-shrink:0;"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z"></path></svg>
@@ -748,7 +748,7 @@ tbody tr:hover td{background:var(--surface2);}
 </div>
 
 <!-- 정산 뷰 -->
-<div class="layout" id="settleView" style="display: flex;">
+<div class="layout" id="settleView" style="display: none;">
  <div class="sidebar" id="sidebar">
  <div id="month-selector" style="display: block; padding: 10px 12px; border-bottom: 1px solid var(--border);">
  <div style="font-size:10px;font-weight:600;color:var(--text3);margin-bottom:6px;letter-spacing:.4px;">📁 수업기록표</div>
@@ -963,7 +963,17 @@ const DEFAULT_TEACHERS = [];
 const DEFAULT_CENTERS = [];
 
 /* ═══ STATE & STORAGE ═══ */
-/* v11.20 (2026-04-25): 강사 모드 자동저장 기능 추가
+/* v11.21 (2026-04-25): 오늘 세션 hotfix 모음 (v11.20 이후 누적)
+ * - saveToast 초기 show 클래스 제거 → "GitHub 설정 저장 완료" 항상 표시되던 버그 수정
+ * - deleteTeacherRecord → Sheets 삭제 + applied 7일 등록 (재출현 방지)
+ * - ti_submissions_applied 만료 24시간 → 7일 연장
+ * - 제출 성공 시 applied에서 해당 항목 제거 (재제출 후 관리자 배너 표시 복구)
+ * - 관리자 세션 보안: iruri_nav_flag로 새 로드 시 세션 클리어 (URL 직접 접속 시 재인증)
+ * - showTiSubmitSuccess 제출 이력 섹션 전체 제거 (불러와서 수정 버튼 포함)
+ * - GitHub 업로드: DOM 최소화 후 캡처 + FileReader 30초 타임아웃 추가
+ * - SyntaxError hotfix: showTiSubmitSuccess 함수 닫는 브레이스 오류 수정
+ *
+ * v11.20 (2026-04-25): 강사 모드 자동저장 기능 추가
  * - startAutoSave() / stopAutoSave() 함수 추가
  * - enterTeacherMode 진입 시 자동저장 타이머 시작 (30초 간격)
  * - 동작: 강사 선택 상태에서 30초마다 saveTiDraft() 자동 호출
@@ -1105,7 +1115,7 @@ const DEFAULT_CENTERS = [];
  * - 정산 계산 3곳(tiUpdateSettleSummary/submitTiData/엑셀): name+region 매칭
  * - 기존 저장 데이터(region 없음)는 이름만으로 fallback → 호환성 유지
  */
-const SYSTEM_VERSION='v11.20';
+const SYSTEM_VERSION='v11.21';
 const LS_T='settle_t_v4', LS_C='settle_c_v6', LS_CF='settle_cf_v2';
 const LS_T_SHEETS='settle_t_sheets'; // Sheets에서 받은 강사 DB 캐시
 const LS_C_SHEETS='settle_c_sheets'; // Sheets에서 받은 센터 DB 캐시
@@ -4026,15 +4036,32 @@ async function githubUpload(){
   if(!getRes.ok){ const e=await getRes.json(); throw new Error(e.message||'파일 조회 실패'); }
   const sha = (await getRes.json()).sha;
 
-  // 2. HTML 비동기 인코딩 (FileReader — 메인 스레드 블로킹 없음)
+  // 2. DOM 최소화: 홈화면으로 이동 후 outerHTML 캡처
   setBtn(spinIcon + ' 인코딩 중...', '#24292e');
+  // 현재 화면 저장 후 홈으로 이동 (DOM 최소화 목적)
+  const prevState = { data: STATE.data, cur: STATE.cur };
+  ['settleView','teachersView','centersView','historyView','changelogView'].forEach(id=>{
+   const el=document.getElementById(id); if(el) el.style.display='none';
+  });
+  await new Promise(r=>setTimeout(r, 150)); // DOM 갱신 대기
+
   const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+  // 화면 복원
+  const settleEl = document.getElementById('settleView');
+  if(settleEl) settleEl.style.display='flex';
+  STATE.data = prevState.data; STATE.cur = prevState.cur;
+
+  // FileReader 비동기 인코딩 (30초 타임아웃)
   const encoded = await new Promise((resolve, reject)=>{
-   const blob = new Blob([html], {type:'text/html'});
-   const reader = new FileReader();
-   reader.onload = ()=> resolve(reader.result.split(',')[1]);
-   reader.onerror = ()=> reject(new Error('인코딩 실패'));
-   reader.readAsDataURL(blob);
+   const timeout = setTimeout(()=>reject(new Error('인코딩 시간 초과 — 파일이 너무 큽니다')), 30000);
+   try{
+    const blob = new Blob([html], {type:'text/html'});
+    const reader = new FileReader();
+    reader.onload = ()=>{ clearTimeout(timeout); resolve(reader.result.split(',')[1]); };
+    reader.onerror = ()=>{ clearTimeout(timeout); reject(new Error('인코딩 실패')); };
+    reader.readAsDataURL(blob);
+   }catch(e){ clearTimeout(timeout); reject(e); }
   });
 
   // 3. 업로드
