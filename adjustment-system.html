@@ -13,7 +13,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/iruri/icon-192.png">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://dkfptmzld.github.io/iruri/adjustment-system.html">
-<meta property="og:title" content="수업기록표 정산 시스템 v11.45">
+<meta property="og:title" content="수업기록표 정산 시스템 v11.46">
 <meta property="og:description" content="이루리 실버 아카데미 수업기록표 정산 시스템">
 <meta property="og:image" content="https://dkfptmzld.github.io/iruri/og-image.png">
 <meta property="og:image:type" content="image/png">
@@ -22,12 +22,12 @@
 <meta property="og:site_name" content="이루리 실버 아카데미">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="수업기록표 정산 시스템 v11.45">
+<meta name="twitter:title" content="수업기록표 정산 시스템 v11.46">
 <meta name="twitter:description" content="이루리 실버 아카데미 수업기록표 정산 시스템">
 <meta name="twitter:image" content="https://dkfptmzld.github.io/iruri/og-image.png">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>수업기록표 정산 시스템 v11.45</title>
+<title>수업기록표 정산 시스템 v11.46</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
@@ -1181,7 +1181,7 @@ tbody tr:hover td{background:var(--surface2);}
  </div>
  <div class="nav-tabs">
  <button class="nav-tab active" id="nav0" onclick="switchView('settle')">📊 정산</button>
- <button class="nav-tab" id="nav1" onclick="switchView('submissions')" style="position:relative;">📋 기록표 관리<span id="submissionsBadge" style="display: block; position: absolute; top: 6px; right: 4px; background: var(--red); color: white; border-radius: 50%; width: 16px; height: 16px; font-size: 10px; line-height: 16px; text-align: center; font-weight: 700;">1</span></button>
+ <button class="nav-tab" id="nav1" onclick="switchView('submissions')" style="position:relative;">📋 기록표 관리<span id="submissionsBadge" style="display: block; position: absolute; top: 6px; right: 4px; background: var(--red); color: white; border-radius: 50%; width: 16px; height: 16px; font-size: 10px; line-height: 16px; text-align: center; font-weight: 700;">2</span></button>
  <button class="nav-tab" id="nav2" onclick="switchView('teachers')">👥 강사 관리</button>
  <button class="nav-tab" id="nav3" onclick="switchView('centers')">🏢 센터 관리</button>
  <button class="nav-tab" id="nav4" onclick="switchView('history')">📈 성장추이</button>
@@ -1190,7 +1190,7 @@ tbody tr:hover td{background:var(--surface2);}
  <div id="adminTimerChip" style="display: flex; align-items: center; gap: 6px; padding: 4px 10px; background: var(--green-bg); border-color: var(--green); border-radius: 20px; font-size: 12px; font-weight: 600; color: var(--green); white-space: nowrap; cursor: default;" title="남은 세션 시간 (활동 시 자동 갱신)">
   <svg viewBox="0 0 24 24" style="width:13px;height:13px;fill:var(--green);flex-shrink:0;"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z"></path></svg>
   <span id="adminTimerText">30:00</span>
-  <button onclick="resetAdminTimer()" title="세션 연장" style="margin-left: 2px; width: 18px; height: 18px; border-radius: 50%; border-color: var(--green); background: transparent; color: var(--green); font-size: 11px; cursor: pointer; display: flex; align-items: center; justify-content: center; line-height: 1; padding: 0px;" onmouseover="this.style.background='var(--green)';this.style.color='white'" onmouseout="this.style.background='transparent';this.style.color='var(--green)'">↺</button>
+  <button onclick="resetAdminTimer()" title="세션 연장" style="margin-left: 2px; width: 18px; height: 18px; border-radius: 50%; border-color: var(--green); border-top-style: ; border-top-width: ; border-right-style: ; border-right-width: ; border-bottom-style: ; border-bottom-width: ; border-left-style: ; border-left-width: ; border-image-source: ; border-image-slice: ; border-image-width: ; border-image-outset: ; border-image-repeat: ; background: transparent; color: var(--green); font-size: 11px; cursor: pointer; display: flex; align-items: center; justify-content: center; line-height: 1; padding: 0px;" onmouseover="this.style.background='var(--green)';this.style.color='white'" onmouseout="this.style.background='transparent';this.style.color='var(--green)'">↺</button>
  </div>
  <div class="topbar-right" id="topbarRight">
  <span class="chip green">2026년 4월</span>
@@ -1881,7 +1881,7 @@ tbody tr:hover td{background:var(--surface2);}
   <!-- 탭: 대기중 / 반영완료 -->
   <div style="display:flex;gap:4px;margin-bottom:14px;background:var(--bg);border-radius:10px;padding:4px;">
    <button id="subTab0" onclick="switchSubTab('pending')" style="flex:1;padding:7px 0;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;background:white;color:var(--green);box-shadow:0 1px 3px rgba(0,0,0,.08);">
-    대기중 <span id="subPendingCount" style="background:var(--red);color:white;border-radius:20px;padding:1px 6px;font-size:11px;margin-left:3px;">1</span>
+    대기중 <span id="subPendingCount" style="background:var(--red);color:white;border-radius:20px;padding:1px 6px;font-size:11px;margin-left:3px;">2</span>
    </button>
    <button id="subTab1" onclick="switchSubTab('done')" style="flex:1;padding:7px 0;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;background:transparent;color:var(--text2);">
     반영완료
@@ -1918,26 +1918,8 @@ tbody tr:hover td{background:var(--surface2);}
    <span style="font-size:13px;font-weight:700;color:white;">👥 접속 현황</span>
    <button onclick="_refreshPresenceWidget()" title="새로고침" style="background:rgba(255,255,255,.2);border:none;border-radius:6px;width:24px;height:24px;cursor:pointer;color:white;font-size:13px;display:flex;align-items:center;justify-content:center;">↺</button>
   </div>
-  <div id="presenceList" style="padding:10px;max-height:280px;overflow-y:auto;"><div onclick="_togglePresenceSection('online')" style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;cursor:pointer;border-radius:7px;user-select:none;" onmouseover="this.style.background='var(--bg)'" onmouseout="this.style.background=''">
-   <div style="display:flex;align-items:center;gap:6px;">
-    <span style="width:8px;height:8px;border-radius:50%;background:#4CAF50;display:inline-block;"></span>
-    <span style="font-size:12px;font-weight:600;color:var(--text2);">온라인</span>
-    <span style="font-size:11px;background:#4CAF5022;color:#4CAF50;border-radius:20px;padding:1px 7px;font-weight:600;">1</span>
-   </div>
-   <span style="font-size:12px;color:var(--text3);transition:transform .2s;display:inline-block;transform:rotate(0deg);">▾</span>
-  </div><div style="display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:7px;background:var(--green-bg);">
-   <span style="width:8px;height:8px;border-radius:50%;background:#4CAF50;flex-shrink:0;animation:blink 1.4s ease-in-out infinite;display:inline-block;"></span>
-   <span style="font-size:13px;font-weight:600;color:var(--green);flex:1;">박기남</span>
-   <span style="font-size:11px;color:#2e7d32;">방금</span>
-  </div><div style="height:1px;background:var(--border);margin:4px 0;"></div><div onclick="_togglePresenceSection('offline')" style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;cursor:pointer;border-radius:7px;user-select:none;" onmouseover="this.style.background='var(--bg)'" onmouseout="this.style.background=''">
-   <div style="display:flex;align-items:center;gap:6px;">
-    <span style="width:8px;height:8px;border-radius:50%;background:#ccc;display:inline-block;"></span>
-    <span style="font-size:12px;font-weight:600;color:var(--text2);">오프라인</span>
-    <span style="font-size:11px;background:#ccc22;color:#ccc;border-radius:20px;padding:1px 7px;font-weight:600;">32</span>
-   </div>
-   <span style="font-size:12px;color:var(--text3);transition:transform .2s;display:inline-block;transform:rotate(180deg);">▾</span>
-  </div></div>
-  <div style="padding:8px 12px;border-top:1px solid var(--border);font-size:10px;color:var(--text3);text-align:right;" id="presenceUpdatedAt">업데이트 오후 04:54:20</div>
+  <div id="presenceList" style="padding:10px;max-height:280px;overflow-y:auto;"><div style="text-align:center;padding:16px;color:var(--text3);font-size:12px;">강사 목록 불러오는 중...</div></div>
+  <div style="padding:8px 12px;border-top:1px solid var(--border);font-size:10px;color:var(--text3);text-align:right;" id="presenceUpdatedAt">업데이트 오후 09:01:33</div>
  </div>
 </div>
 
@@ -1985,7 +1967,7 @@ tbody tr:hover td{background:var(--surface2);}
  </div>
 </div>
 
-<div class="save-toast show" id="saveToast">✓ ✅ 2026년 4월 수업기록표 로드 완료</div>
+<div class="save-toast show" id="saveToast">✓ 2026년 4월 불러오는 중...</div>
 
 <!-- 전역 로딩 오버레이 -->
 <div id="globalLoader">
@@ -2000,7 +1982,20 @@ const DEFAULT_TEACHERS = [];
 const DEFAULT_CENTERS = [];
 
 /* ═══ STATE & STORAGE ═══ */
-/* v11.45 (2026-05-09): 재제출 비교 시스템 도입 (강사 재제출 시 차이점 비교 + 머지)
+/* v11.46 (2026-05-09): 재제출 비교 분기 판단 수정 (isRevision → hasExisting)
+ * 변경 이유: v11.45는 isRevision 플래그로 신규/재제출 분기했으나, 이 플래그는
+ *           강사 본인 localStorage(ti_submit_history_*) 기반으로 결정되어
+ *           강사가 다른 PC/브라우저에서 제출하면 항상 false 반환 → 비교 모달 안 뜸
+ *           (사용자 박기남 발견, F12 콘솔로 isRevision:false / hasExisting:true 모순 확인)
+ * 수정: _applySubmissions의 _doApply 분기 로직 변경
+ *   - 이전: subs.filter(s => !s.isRevision) → 신규 분류
+ *   - 이후: subs.filter(s => !STATE.data.teachers.some(t=>t.name===s.name && t.yearMonth===s.yearMonth))
+ *           실제 STATE.data에 같은 (name, yearMonth) 데이터가 있는지로 판단
+ * 효과: isRevision이 잘못 false여도 기존 데이터 있으면 비교 모달 정상 작동
+ *       관리자 입력 손실 위험 차단
+ * 영향 범위: _applySubmissions의 분기 로직만. isRevision의 다른 UI 사용처(배너 "🔄수정" 등)는 그대로 유지
+ *
+ * v11.45 (2026-05-09): 재제출 비교 시스템 도입 (강사 재제출 시 차이점 비교 + 머지)
  * 변경 이유: 기존 _applySubmissions이 재제출 시 STATE.data.teachers[idx]=sub로 통째 덮어써서
  *           관리자가 입력한 비용처리/모의수업/기타비용 등이 모두 손실되는 운영 위험 발생
  *           (사용자 박기남 발견, 2026-05-09)
@@ -2334,7 +2329,7 @@ const DEFAULT_CENTERS = [];
  * - 정산 계산 3곳(tiUpdateSettleSummary/submitTiData/엑셀): name+region 매칭
  * - 기존 저장 데이터(region 없음)는 이름만으로 fallback → 호환성 유지
  */
-const SYSTEM_VERSION='v11.45';
+const SYSTEM_VERSION='v11.46';
 const LS_T='settle_t_v4', LS_C='settle_c_v6', LS_CF='settle_cf_v2';
 const LS_T_SHEETS='settle_t_sheets'; // Sheets에서 받은 강사 DB 캐시
 const LS_C_SHEETS='settle_c_sheets'; // Sheets에서 받은 센터 DB 캐시
@@ -7851,11 +7846,15 @@ function _applySubmissions(subs){
   if(!STATE.data){
    STATE.data = { teachers: [], fileName: '강사 제출 데이터' };
   }
-  // v11.45: 신규 vs 재제출 분리
-  // 신규 (isRevision: false): 그냥 추가/대체 (기존 데이터 없음)
-  // 재제출 (isRevision: true): 기존 데이터 있으면 비교 모달, 없으면 추가
-  const newSubs = subs.filter(s => !s.isRevision);
-  const revSubs = subs.filter(s => s.isRevision);
+  // v11.46: isRevision 플래그 신뢰 X (강사 localStorage 기반이라 다른 PC/브라우저에서 제출 시 false 반환됨)
+  //         실제 충돌 가능성으로 판단 — STATE.data에 같은 (name, yearMonth) 있으면 비교 모달
+  // 신규 (기존 데이터 없음): 그냥 추가/대체
+  // 재제출 (기존 데이터 있음): 비교 모달 → 머지
+  const _hasExisting = (sub) => {
+   return STATE.data.teachers.some(t => t.name === sub.name && t.yearMonth === sub.yearMonth);
+  };
+  const newSubs = subs.filter(s => !_hasExisting(s));
+  const revSubs = subs.filter(s => _hasExisting(s));
 
   // 신규 제출 즉시 처리
   newSubs.forEach(sub=>{
