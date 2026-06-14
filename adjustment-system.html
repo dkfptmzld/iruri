@@ -59,7 +59,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text
 
 /* TOP BAR */
 .topbar{height:52px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:12px;position:sticky;top:0;z-index:200;}
-.logo{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;letter-spacing:-.3px;}
+.logo{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;letter-spacing:-.3px;white-space:nowrap;flex-shrink:0;}
 .logo-mark{width:28px;height:28px;background:var(--green);border-radius:7px;display:flex;align-items:center;justify-content:center;}
 .logo-mark svg{width:15px;height:15px;fill:white;}
 .topbar-right{margin-left:auto;display:flex;align-items:center;gap:8px;}
@@ -3523,6 +3523,9 @@ const ATTEND_SET=new Set(['o','O','0','○','ㅇ']);
 const DEFAULT_CENTERFEES={};
 
 function lsGet(k,def){try{const v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch{return null;}}
+// 초기 로드(빈 저장소)에서 lsSave()→_scheduleAutoSync()가 먼저 호출되므로 상단에서 선언 (TDZ 방지)
+let _autoSyncTimer = null;
+const AUTO_SYNC_DEBOUNCE = 3000; // 3초 대기 후 push
 function lsSave(){
  localStorage.setItem(LS_T,JSON.stringify(DB.teachers));
  localStorage.setItem(LS_C,JSON.stringify(DB.centers));
@@ -17077,8 +17080,7 @@ function toggleGrowthDetail(idx){
 
 
 // ══════ 자동 GAS 동기화 (debounce 3초) ══════
-let _autoSyncTimer = null;
-const AUTO_SYNC_DEBOUNCE = 3000; // 3초 대기 후 push
+// _autoSyncTimer / AUTO_SYNC_DEBOUNCE는 상단(lsGet 정의 직후)에서 선언됨 — 초기 로드 TDZ 방지
 
 function _scheduleAutoSync(){
  clearTimeout(_autoSyncTimer);
