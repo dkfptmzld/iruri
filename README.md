@@ -6,6 +6,19 @@ iruri runs the day-to-day operations of **Iruri**, a senior sports, recreation a
 
 > 한국어 요약: 어르신 스포츠·레크레이션·인지활동 강사들이 쓰는 업무 시스템입니다. 수업기록표 제출, 월말 정산, 자격증 발급, 수업 계획서, 업무 매뉴얼을 휴대폰 하나로 처리합니다.
 
+## Screenshots
+
+<p>
+  <img src="docs/screenshots/login.png" alt="Instructor app sign-in on a phone" width="240">
+  <img src="docs/screenshots/guide.png" alt="Step-by-step guide for instructors and admins" width="520">
+</p>
+<p>
+  <img src="docs/screenshots/lesson-plan.png" alt="Lesson plan and program log tool" width="380">
+  <img src="docs/screenshots/course-home.png" alt="Remote lifelong-education course homepage" width="380">
+</p>
+
+*Left to right: instructor sign-in (PWA on a phone), the built-in guide, the lesson-plan tool, and the course homepage. Screens with real instructor or payroll data are not shown.*
+
 ## Why it exists
 
 Korea became a super-aged society in 2024. Thousands of small providers now send instructors into senior centers, but commercial software is built for schools and gyms, not for instructors who teach in a different facility every day. Most of these providers still run on paper forms and spreadsheets, and month-end payroll settlement is slow and error-prone.
