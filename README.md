@@ -8,6 +8,16 @@ iruri runs the day-to-day operations of **Iruri**, a senior sports, recreation a
 
 ## Screenshots
 
+**Monthly settlement (admin view, sample data)**
+
+<img src="docs/screenshots/settlement-detail.png" alt="Admin settlement view: one instructor's class log, attendance by week and automatic pay calculation" width="760">
+
+<img src="docs/screenshots/settlement-compare.png" alt="All-instructor comparison: lessons, tuition, rate, 3.3% tax, final pay and margin" width="760">
+
+*Each instructor's class log for the month, with attendance by week, flows into pay: rate (percent or fixed per class), 3.3% withholding, expenses and final pay. The comparison table totals the whole month. Names, centers, amounts and account numbers here are made-up sample data.*
+
+**Other screens**
+
 <p>
   <img src="docs/screenshots/login.png" alt="Instructor app sign-in on a phone" width="240">
   <img src="docs/screenshots/guide.png" alt="Step-by-step guide for instructors and admins" width="520">
@@ -17,7 +27,7 @@ iruri runs the day-to-day operations of **Iruri**, a senior sports, recreation a
   <img src="docs/screenshots/course-home.png" alt="Remote lifelong-education course homepage" width="380">
 </p>
 
-*Left to right: instructor sign-in (PWA on a phone), the built-in guide, the lesson-plan tool, and the course homepage. Screens with real instructor or payroll data are not shown.*
+*Left to right: instructor sign-in (PWA on a phone), the built-in guide, the lesson-plan tool, and the course homepage.*
 
 ## Why it exists
 
