@@ -256,7 +256,6 @@
       </div>
     </div>
     <label class="opt-drive"><input type="checkbox" id="opt-drive" checked> 발급 시 구글 드라이브에 저장</label>
-    <label class="opt-drive" style="margin-top:6px;"><input type="checkbox" id="opt-seal" checked> 은박 인장 그림 넣기 <span style="font-size:12px;opacity:.65;">(실물 은박 스티커를 붙일 거면 끄기)</span></label>
     <button class="issue-btn" id="btn-issue">발급하기</button>
   </section>
 
@@ -2517,7 +2516,7 @@ function renderPlain(canvas, d){
   txt(ctx, "Korea Senior Education Association", 0, 0.840, 0.0250, "center", W, H, {weight:"500"});
   // 변수 텍스트
   drawVariables(ctx, d, W, H);
-  if(_wantSeal()) drawSilverSeal(ctx, W, H);
+  drawSilverSeal(ctx, W, H);
 }
 
 // ── 은박 인장(실버 씰) — 협회명 오른쪽에 둥근 톱니 모양 은박 스티커처럼 그림 ──
@@ -2537,61 +2536,80 @@ function _sealArcText(ctx, str, cx, cy, rad, centerAng, spanAng, fontPx, fill, b
   ctx.restore();
 }
 function drawSilverSeal(ctx, W, H){
-  const cx = W*0.800, cy = H*0.772, R = W*0.068;
+  // B안: 물결 테두리 은박 로제트 + 리본 두 갈래, 가운데 '1급'
+  const cx = W*0.800, cy = H*0.765, R = W*0.064;
+  const SIL=[[0,"#f7f8fa"],[.12,"#aab1b9"],[.25,"#eef0f3"],[.38,"#8f979f"],[.5,"#f4f5f7"],[.62,"#a3aab2"],[.75,"#e9ecef"],[.88,"#959ca4"],[1,"#f7f8fa"]];
+  const silver = ()=>{ let g;
+    if(ctx.createConicGradient){ g=ctx.createConicGradient(-Math.PI/4,cx,cy); }
+    else { g=ctx.createLinearGradient(cx-R,cy-R,cx+R,cy+R); }
+    SIL.forEach(([o,c])=>g.addColorStop(o,c)); return g; };
+  const ring = (r,w)=>{ ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.lineWidth=w; ctx.strokeStyle="rgba(85,92,100,.75)"; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx-1,cy-1,r,0,Math.PI*2); ctx.lineWidth=w*.5; ctx.strokeStyle="rgba(255,255,255,.85)"; ctx.stroke(); };
+  const emb = (t,x,y,font,fill)=>{ ctx.font=font; ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillStyle="rgba(255,255,255,.9)"; ctx.fillText(t,x-1.5,y-1.5); ctx.fillStyle=fill; ctx.fillText(t,x,y); };
   ctx.save();
-  // 그림자
-  ctx.shadowColor = "rgba(0,0,0,.28)"; ctx.shadowBlur = R*0.10; ctx.shadowOffsetX = R*0.03; ctx.shadowOffsetY = R*0.05;
-  // 톱니 가장자리
-  const N = 40, rOut = R, rIn = R*0.93;
-  ctx.beginPath();
-  for(let i=0;i<N*2;i++){ const a = -Math.PI/2 + i*Math.PI/N; const r = (i%2===0)?rOut:rIn; ctx.lineTo(cx+Math.cos(a)*r, cy+Math.sin(a)*r); }
-  ctx.closePath();
-  let g;
-  if(ctx.createConicGradient){
-    g = ctx.createConicGradient(-Math.PI/4, cx, cy);
-    [[0,"#f7f8fa"],[.12,"#aab1b9"],[.25,"#eef0f3"],[.38,"#8f979f"],[.5,"#f4f5f7"],[.62,"#a3aab2"],[.75,"#e9ecef"],[.88,"#959ca4"],[1,"#f7f8fa"]].forEach(([o,c])=>g.addColorStop(o,c));
-  } else {
-    g = ctx.createLinearGradient(cx-R, cy-R, cx+R, cy+R);
-    [[0,"#f4f5f7"],[.35,"#a8afb7"],[.55,"#eceef1"],[.8,"#8f979f"],[1,"#dfe2e6"]].forEach(([o,c])=>g.addColorStop(o,c));
+  ctx.shadowColor="rgba(0,0,0,.25)"; ctx.shadowBlur=R*.1; ctx.shadowOffsetY=R*.05;
+  // 리본 두 갈래(끝은 V자로 파임)
+  for(const sd of [-1,1]){
+    const x0=cx+sd*R*0.25, y0=cy+R*0.5;
+    ctx.beginPath(); ctx.moveTo(x0-R*0.2,y0); ctx.lineTo(x0+R*0.2,y0);
+    ctx.lineTo(x0+sd*R*0.35+R*0.2,cy+R*1.55); ctx.lineTo(x0+sd*R*0.35,cy+R*1.38); ctx.lineTo(x0+sd*R*0.35-R*0.2,cy+R*1.55); ctx.closePath();
+    const g=ctx.createLinearGradient(x0-R*.3,0,x0+R*.3,0); g.addColorStop(0,"#9aa1a9"); g.addColorStop(.5,"#eef0f3"); g.addColorStop(1,"#8d949c");
+    ctx.fillStyle=g; ctx.fill();
   }
-  ctx.fillStyle = g; ctx.fill();
-  ctx.shadowColor = "transparent";
-  ctx.lineWidth = Math.max(1, R*0.012); ctx.strokeStyle = "rgba(90,96,104,.55)"; ctx.stroke();
-  // 안쪽 원판(살짝 다른 결)
-  const rg = ctx.createRadialGradient(cx-R*0.3, cy-R*0.35, R*0.05, cx, cy, R*0.86);
-  rg.addColorStop(0, "rgba(255,255,255,.75)"); rg.addColorStop(.55, "rgba(220,224,229,.25)"); rg.addColorStop(1, "rgba(120,127,135,.35)");
-  ctx.beginPath(); ctx.arc(cx, cy, R*0.86, 0, Math.PI*2); ctx.fillStyle = rg; ctx.fill();
-  // 테두리 고리 2개(볼록 느낌: 밝은 선 + 어두운 선)
-  [[0.84,0.018],[0.60,0.014]].forEach(([k,w])=>{
-    ctx.beginPath(); ctx.arc(cx, cy, R*k, 0, Math.PI*2); ctx.lineWidth = R*w; ctx.strokeStyle = "rgba(85,92,100,.75)"; ctx.stroke();
-    ctx.beginPath(); ctx.arc(cx-R*0.008, cy-R*0.008, R*k, 0, Math.PI*2); ctx.lineWidth = R*w*0.5; ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.stroke();
-  });
-  // 둘레 글자
-  _sealArcText(ctx, "대한시니어교육협회", cx, cy, R*0.72, -Math.PI/2, Math.PI*0.80, R*0.15, "#4c535b", false);
-  _sealArcText(ctx, "✦ KSEA ✦", cx, cy, R*0.72, Math.PI/2, Math.PI*0.42, R*0.13, "#4c535b", true);
-  // 가운데: 인증 + 별
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.font = "800 " + (R*0.34).toFixed(1) + 'px "Noto Serif KR", serif';
-  ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fillText("인증", cx - R*0.012, cy - R*0.06 - R*0.012);
-  ctx.fillStyle = "#3f464e"; ctx.fillText("인증", cx, cy - R*0.06);
-  ctx.font = "700 " + (R*0.12).toFixed(1) + 'px "Noto Serif KR", serif';
-  ctx.fillStyle = "#4c535b"; ctx.fillText("CERTIFIED", cx, cy + R*0.27);
-  ctx.font = (R*0.10).toFixed(1) + 'px serif';
-  ctx.fillText("★ ★ ★", cx, cy - R*0.33);
-  // 반짝이는 하이라이트
-  const hl = ctx.createLinearGradient(cx-R, cy-R, cx+R*0.2, cy+R*0.2);
-  hl.addColorStop(0, "rgba(255,255,255,0)"); hl.addColorStop(.45, "rgba(255,255,255,.35)"); hl.addColorStop(.55, "rgba(255,255,255,0)");
-  ctx.beginPath(); ctx.arc(cx, cy, R*0.92, 0, Math.PI*2); ctx.fillStyle = hl; ctx.fill();
+  // 물결 테두리 원판
+  ctx.beginPath(); const N=28;
+  for(let i=0;i<=360;i++){ const a=i*Math.PI/180, r=R*(0.95+0.05*Math.cos(a*N)); ctx.lineTo(cx+Math.cos(a)*r, cy+Math.sin(a)*r); }
+  ctx.closePath(); ctx.fillStyle=silver(); ctx.fill();
+  ctx.shadowColor="transparent";
+  ring(R*0.82,R*0.02); ring(R*0.56,R*0.015);
+  _sealArcText(ctx,"대한시니어교육협회",cx,cy,R*0.69,-Math.PI/2,Math.PI*0.78,R*0.14,"#4c535b",false);
+  _sealArcText(ctx,"KSEA",cx,cy,R*0.69,Math.PI/2,Math.PI*0.22,R*0.13,"#4c535b",true);
+  emb("1급",cx,cy-R*0.05,"800 "+(R*0.36).toFixed(1)+'px "Noto Serif KR", serif',"#3f464e");
+  emb("CERTIFIED",cx,cy+R*0.27,"700 "+(R*0.11).toFixed(1)+'px "Noto Serif KR", serif',"#4c535b");
+  // 반짝임
+  const hl=ctx.createLinearGradient(cx-R,cy-R,cx+R*.2,cy+R*.2);
+  hl.addColorStop(0,"rgba(255,255,255,0)"); hl.addColorStop(.45,"rgba(255,255,255,.35)"); hl.addColorStop(.55,"rgba(255,255,255,0)");
+  ctx.beginPath(); ctx.arc(cx,cy,R*.92,0,Math.PI*2); ctx.fillStyle=hl; ctx.fill();
   ctx.restore();
 }
-function _wantSeal(){ const el=document.getElementById("opt-seal"); return !el || el.checked; }
+
+
+// ── 금박 테두리: 스캔 양식의 노란 테두리 픽셀만 골라 금속 금박처럼(빛 띠 + 명암) 다시 칠함. 한 번 만들어 재사용 ──
+let _goldTpl = null;
+function _goldFoilTemplate(W, H){
+  if(_goldTpl && _goldTpl.width===W && _goldTpl.height===H) return _goldTpl;
+  const c = document.createElement("canvas"); c.width=W; c.height=H;
+  const x = c.getContext("2d"); x.drawImage(blankImg, 0, 0, W, H);
+  try{
+    const img = x.getImageData(0,0,W,H), d = img.data;
+    const stops = [[0,[122,88,24]],[0.28,[201,160,58]],[0.5,[255,236,160]],[0.72,[214,172,70]],[1,[138,100,30]]];
+    const pal = (t)=>{ for(let i=1;i<stops.length;i++){ if(t<=stops[i][0]){ const [a0,c0]=stops[i-1], [a1,c1]=stops[i]; const k=(t-a0)/(a1-a0); return [c0[0]+(c1[0]-c0[0])*k, c0[1]+(c1[1]-c0[1])*k, c0[2]+(c1[2]-c0[2])*k]; } } return stops[stops.length-1][1]; };
+    const band = W*0.22;
+    for(let p=0, i=0; i<d.length; i+=4, p++){
+      const r=d[i], g=d[i+1], b=d[i+2];
+      const warm = r - b;                       // 노란·금색일수록 큼
+      if(warm < 45 || r < 110 || g < 70) continue;
+      const a = Math.min(1, (warm-45)/55);      // 가장자리는 원래 색과 섞음(부드럽게)
+      const px = p % W, py = (p / W) | 0;
+      const ph = (px*0.62 + py*0.38) / band;     // 대각선 빛 띠
+      let t = 0.5 + 0.38*Math.sin(ph*Math.PI*2) + 0.12*Math.sin(ph*Math.PI*6.3);
+      const lum = (r*0.3 + g*0.59 + b*0.11)/255;  // 원래 명암(테두리 안쪽 선 등) 살림
+      t = Math.max(0, Math.min(1, t*0.8 + (lum-0.6)*0.6 + 0.1));
+      const [nr,ng,nb] = pal(t);
+      d[i]   = r + (nr-r)*a; d[i+1] = g + (ng-g)*a; d[i+2] = b + (nb-b)*a;
+    }
+    x.putImageData(img, 0, 0);
+  }catch(e){ /* 처리 실패 시 원래 양식 그대로 */ }
+  _goldTpl = c; return c;
+}
 
 // ③ 스캔본: 빈 양식 위에 변수 줄만 얹음
 function renderScan(canvas, d){
   const W=canvas.width, H=canvas.height, ctx=canvas.getContext("2d");
   ctx.clearRect(0,0,W,H); ctx.fillStyle="#ffffff"; ctx.fillRect(0,0,W,H);
   if(blankReady){
-    ctx.drawImage(blankImg, 0, 0, W, H);
+    ctx.drawImage(_goldFoilTemplate(W, H), 0, 0, W, H);   // 금박 테두리 입힌 양식
     // 템플릿에 구워진 '등급' 줄(글씨체·위치가 다름)을 배경색으로 덮고,
     // 나머지 변수 줄과 동일한 글씨체·정렬·간격으로 다시 그림
     try{
@@ -2602,7 +2620,7 @@ function renderScan(canvas, d){
     txt(ctx, "등    급 : 1 급", 0.145, 0.440, 0.0172, "left", W, H);
   }
   drawVariables(ctx, d, W, H);
-  if(_wantSeal()) drawSilverSeal(ctx, W, H);
+  drawSilverSeal(ctx, W, H);
 }
 
 let CUR = null;
@@ -3083,7 +3101,7 @@ function doIssue(){
   }
 }
 document.getElementById("btn-issue").addEventListener("click", doIssue);
-document.getElementById("opt-seal").addEventListener("change", ()=>{ try{ renderAll(); }catch(e){} });
+
 
 // 발급 후 입력을 바꾸면 이전 결과를 숨기고 재발급을 안내
 document.querySelectorAll("input,select").forEach(el=>{
