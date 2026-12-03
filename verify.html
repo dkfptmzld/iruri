@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>자격증 진위확인 · 대한시니어교육협회</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--ink:#1f1c17;--ink2:#5a5448;--ink3:#8f887a;--gold:#b8922f;--gold2:#f3e7c4;--bg:#faf7ef;--ok:#1a7a50;--okbg:#e9f6ee;--no:#b42318;--nobg:#fdecea;--line:#e6dfcf}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Noto Serif KR","Apple SD Gothic Neo","Malgun Gothic",serif;background:var(--bg);color:var(--ink);line-height:1.6;word-break:keep-all;min-height:100vh}
+.wrap{max-width:480px;margin:0 auto;padding:28px 18px 40px}
+.head{text-align:center;margin-bottom:20px}
+.head .emb{width:58px;height:58px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;background:linear-gradient(135deg,#f6edd0,#d9b866);color:#5a4210;font-weight:800;font-size:15px;letter-spacing:.04em;box-shadow:0 6px 16px -8px rgba(138,109,31,.6)}
+.head h1{font-size:21px;font-weight:800;letter-spacing:-.02em}
+.head p{font-size:13px;color:var(--ink3);margin-top:2px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 10px 30px -20px rgba(80,60,20,.35)}
+.res{border-radius:14px;padding:16px;text-align:center;margin-bottom:16px}
+.res.ok{background:var(--okbg);color:var(--ok)} .res.no{background:var(--nobg);color:var(--no)} .res.wait{background:#f4f1e8;color:var(--ink2)}
+.res b{display:block;font-size:19px;margin-bottom:2px}
+.res span{font-size:13px}
+dl{display:grid;grid-template-columns:88px 1fr;gap:9px 10px;font-size:14.5px}
+dt{color:var(--ink3)} dd{font-weight:700}
+.note{font-size:12px;color:var(--ink3);margin-top:16px;line-height:1.7}
+.note a{color:#1d4ed8}
+form{margin-top:18px;display:grid;gap:10px}
+form label{font-size:12.5px;color:var(--ink2);font-weight:700}
+form input,form select{width:100%;height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;font-size:15px;background:#fff}
+form button{height:46px;border:0;border-radius:12px;background:var(--gold);color:#fff;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="emb">KSEA</div>
+    <h1>자격증 진위확인</h1>
+    <p>대한시니어교육협회 발급대장과 대조해요</p>
+  </div>
+
+  <div class="card">
+    <div class="res wait" id="res"><b>확인 중…</b><span>발급대장을 조회하고 있어요</span></div>
+    <dl id="info" class="hide">
+      <dt>자격명</dt><dd id="iCourse"></dd>
+      <dt>등급</dt><dd>1급</dd>
+      <dt>자격번호</dt><dd id="iNo"></dd>
+      <dt>성명</dt><dd id="iName"></dd>
+      <dt>등록번호</dt><dd id="iReg"></dd>
+      <dt>발급기관</dt><dd>대한시니어교육협회</dd>
+    </dl>
+
+    <form id="f" class="hide" onsubmit="return go(event)">
+      <div><label for="fc">자격명</label>
+        <select id="fc"><option value="e">실버운동지도사</option><option value="r">시니어레크레이션지도사</option><option value="d">실버도구인지지도사</option></select></div>
+      <div><label for="fno">자격번호</label><input id="fno" placeholder="예) 2026-005" required></div>
+      <div><label for="fn">성명</label><input id="fn" placeholder="자격증에 적힌 이름" required></div>
+      <button type="submit">진위확인</button>
+    </form>
+
+    <p class="note">※ 이 자격은 「자격기본법」에 따라 등록된 <b>민간자격</b>이에요. 등록 내용은 <a href="https://www.pqi.or.kr" target="_blank" rel="noopener">민간자격정보서비스</a>에서 확인할 수 있어요.<br>※ 개인정보 보호를 위해 이름은 일부만 보여 드려요.</p>
+  </div>
+</div>
+
+<script>
+/* 자격증 진위확인 — 자격증의 QR(?c=과목&no=자격번호&n=성명)로 열림. 발급기(certificate.html)와 같은 발급대장(구글 드라이브)을 조회해
+   '자격번호 성명' 폴더가 그 과목에 있으면 정상 발급으로 표시. 결과만 보여 주고 다른 발급 내역은 보여 주지 않음 */
+const GAS_URL   = "https://script.google.com/macros/s/AKfycbzgKKVUoeuZfcM1OTVMAQ3uP1x-zfG0wWbDINy9atTTMTzfbRsniBY0JBKQqZ-VXL9r/exec";
+const GAS_TOKEN = "iruri-cert-2026";
+const COURSES = { e:{name:"실버운동지도사", reg:"제2025-005631"}, r:{name:"시니어레크레이션지도사", reg:"제2025-004763"}, d:{name:"실버도구인지지도사", reg:"제2026-007467"} };
+const $ = id => document.getElementById(id);
+const norm = s => String(s||"").replace(/\s+/g,"");
+const mask = n => { const a=[...String(n||"").trim()]; if(a.length<=1) return a.join(""); if(a.length===2) return a[0]+"*"; return a[0]+"*".repeat(a.length-2)+a[a.length-1]; };
+
+function setRes(kind, title, sub){ const r=$("res"); r.className="res "+kind; r.innerHTML="<b></b><span></span>"; r.querySelector("b").textContent=title; r.querySelector("span").textContent=sub||""; }
+
+function fetchList(cb){
+  const name="cb_"+Date.now()+"_"+Math.floor(Math.random()*1e4), s=document.createElement("script"); let done=false;
+  const end=()=>{ window[name]=function(){}; if(s.parentNode) s.parentNode.removeChild(s); };
+  window[name]=res=>{ done=true; end(); cb(res); };
+  s.onerror=()=>{ if(done) return; done=true; end(); cb({ok:false}); };
+  s.src=GAS_URL+"?action=list&token="+encodeURIComponent(GAS_TOKEN)+"&callback="+name+"&_="+Date.now();
+  document.body.appendChild(s);
+  setTimeout(()=>{ if(done) return; done=true; end(); cb({ok:false, timeout:true}); }, 30000);
+}
+
+function check(c, no, n){
+  const C=COURSES[c];
+  $("f").classList.add("hide");
+  if(!C || !no || !n){ setRes("wait","자격증 정보를 입력해 주세요","QR을 찍었는데 이 화면이 보이면 아래에 직접 입력해 주세요"); $("f").classList.remove("hide"); return; }
+  setRes("wait","확인 중…","발급대장을 조회하고 있어요");
+  fetchList(res=>{
+    if(!(res && res.ok && Array.isArray(res.list))){ setRes("no","지금은 확인할 수 없어요","잠시 후 다시 열어 주세요"+(res&&res.timeout?" (응답 시간 초과)":"")); return; }
+    const want=norm(no)+norm(n);
+    const hit=res.list.find(it=>it && it.course===C.name && norm(it.name)===want);
+    $("iCourse").textContent=C.name; $("iNo").textContent=no; $("iName").textContent=mask(n); $("iReg").textContent=C.reg;
+    $("info").classList.remove("hide");
+    if(hit) setRes("ok","✅ 정상 발급된 자격증이에요","대한시니어교육협회 발급대장에 기록이 있어요");
+    else { setRes("no","❌ 발급 기록을 찾을 수 없어요","자격명·자격번호·성명을 다시 확인해 주세요"); $("f").classList.remove("hide"); }
+  });
+}
+function go(e){ e.preventDefault(); const c=$("fc").value, no=$("fno").value.trim(), n=$("fn").value.trim();
+  history.replaceState(null,"","?c="+c+"&no="+encodeURIComponent(no)+"&n="+encodeURIComponent(n)); check(c,no,n); return false; }
+
+(function(){
+  const p=new URLSearchParams(location.search), c=p.get("c")||"", no=p.get("no")||"", n=p.get("n")||"";
+  if(c) $("fc").value=c; $("fno").value=no; $("fn").value=n;
+  check(c, no, n);
+})();
+</script>
+</body>
+</html>
