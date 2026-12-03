@@ -256,6 +256,7 @@
       </div>
     </div>
     <label class="opt-drive"><input type="checkbox" id="opt-drive" checked> 발급 시 구글 드라이브에 저장</label>
+    <label class="opt-drive" style="margin-top:6px;"><input type="checkbox" id="opt-seal" checked> 은박 인장 그림 넣기 <span style="font-size:12px;opacity:.65;">(실물 은박 스티커를 붙일 거면 끄기)</span></label>
     <button class="issue-btn" id="btn-issue">발급하기</button>
   </section>
 
@@ -2516,7 +2517,74 @@ function renderPlain(canvas, d){
   txt(ctx, "Korea Senior Education Association", 0, 0.840, 0.0250, "center", W, H, {weight:"500"});
   // 변수 텍스트
   drawVariables(ctx, d, W, H);
+  if(_wantSeal()) drawSilverSeal(ctx, W, H);
 }
+
+// ── 은박 인장(실버 씰) — 협회명 오른쪽에 둥근 톱니 모양 은박 스티커처럼 그림 ──
+//  은빛 그라데이션 + 볼록(엠보싱) 글자. 위치·크기는 양식 크기에 대한 비율이라 두 출력물에 같은 자리로 들어감
+function _sealArcText(ctx, str, cx, cy, rad, centerAng, spanAng, fontPx, fill, bottom){
+  // 위쪽 글자는 바깥을 향해, 아래쪽 글자는 왼쪽→오른쪽으로 읽히게 놓음
+  ctx.save(); ctx.font = "700 " + fontPx.toFixed(1) + 'px "Noto Serif KR", serif';
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const chars = [...str], n = chars.length, step = n>1 ? spanAng/(n-1) : 0;
+  chars.forEach((ch, i)=>{
+    const a = bottom ? centerAng + spanAng/2 - i*step : centerAng - spanAng/2 + i*step;
+    ctx.save(); ctx.translate(cx + Math.cos(a)*rad, cy + Math.sin(a)*rad); ctx.rotate(bottom ? a - Math.PI/2 : a + Math.PI/2);
+    ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fillText(ch, -fontPx*0.04, -fontPx*0.04);   // 밝은 윗면(볼록)
+    ctx.fillStyle = fill; ctx.fillText(ch, 0, 0);
+    ctx.restore();
+  });
+  ctx.restore();
+}
+function drawSilverSeal(ctx, W, H){
+  const cx = W*0.800, cy = H*0.772, R = W*0.068;
+  ctx.save();
+  // 그림자
+  ctx.shadowColor = "rgba(0,0,0,.28)"; ctx.shadowBlur = R*0.10; ctx.shadowOffsetX = R*0.03; ctx.shadowOffsetY = R*0.05;
+  // 톱니 가장자리
+  const N = 40, rOut = R, rIn = R*0.93;
+  ctx.beginPath();
+  for(let i=0;i<N*2;i++){ const a = -Math.PI/2 + i*Math.PI/N; const r = (i%2===0)?rOut:rIn; ctx.lineTo(cx+Math.cos(a)*r, cy+Math.sin(a)*r); }
+  ctx.closePath();
+  let g;
+  if(ctx.createConicGradient){
+    g = ctx.createConicGradient(-Math.PI/4, cx, cy);
+    [[0,"#f7f8fa"],[.12,"#aab1b9"],[.25,"#eef0f3"],[.38,"#8f979f"],[.5,"#f4f5f7"],[.62,"#a3aab2"],[.75,"#e9ecef"],[.88,"#959ca4"],[1,"#f7f8fa"]].forEach(([o,c])=>g.addColorStop(o,c));
+  } else {
+    g = ctx.createLinearGradient(cx-R, cy-R, cx+R, cy+R);
+    [[0,"#f4f5f7"],[.35,"#a8afb7"],[.55,"#eceef1"],[.8,"#8f979f"],[1,"#dfe2e6"]].forEach(([o,c])=>g.addColorStop(o,c));
+  }
+  ctx.fillStyle = g; ctx.fill();
+  ctx.shadowColor = "transparent";
+  ctx.lineWidth = Math.max(1, R*0.012); ctx.strokeStyle = "rgba(90,96,104,.55)"; ctx.stroke();
+  // 안쪽 원판(살짝 다른 결)
+  const rg = ctx.createRadialGradient(cx-R*0.3, cy-R*0.35, R*0.05, cx, cy, R*0.86);
+  rg.addColorStop(0, "rgba(255,255,255,.75)"); rg.addColorStop(.55, "rgba(220,224,229,.25)"); rg.addColorStop(1, "rgba(120,127,135,.35)");
+  ctx.beginPath(); ctx.arc(cx, cy, R*0.86, 0, Math.PI*2); ctx.fillStyle = rg; ctx.fill();
+  // 테두리 고리 2개(볼록 느낌: 밝은 선 + 어두운 선)
+  [[0.84,0.018],[0.60,0.014]].forEach(([k,w])=>{
+    ctx.beginPath(); ctx.arc(cx, cy, R*k, 0, Math.PI*2); ctx.lineWidth = R*w; ctx.strokeStyle = "rgba(85,92,100,.75)"; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx-R*0.008, cy-R*0.008, R*k, 0, Math.PI*2); ctx.lineWidth = R*w*0.5; ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.stroke();
+  });
+  // 둘레 글자
+  _sealArcText(ctx, "대한시니어교육협회", cx, cy, R*0.72, -Math.PI/2, Math.PI*0.80, R*0.15, "#4c535b", false);
+  _sealArcText(ctx, "✦ KSEA ✦", cx, cy, R*0.72, Math.PI/2, Math.PI*0.42, R*0.13, "#4c535b", true);
+  // 가운데: 인증 + 별
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = "800 " + (R*0.34).toFixed(1) + 'px "Noto Serif KR", serif';
+  ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fillText("인증", cx - R*0.012, cy - R*0.06 - R*0.012);
+  ctx.fillStyle = "#3f464e"; ctx.fillText("인증", cx, cy - R*0.06);
+  ctx.font = "700 " + (R*0.12).toFixed(1) + 'px "Noto Serif KR", serif';
+  ctx.fillStyle = "#4c535b"; ctx.fillText("CERTIFIED", cx, cy + R*0.27);
+  ctx.font = (R*0.10).toFixed(1) + 'px serif';
+  ctx.fillText("★ ★ ★", cx, cy - R*0.33);
+  // 반짝이는 하이라이트
+  const hl = ctx.createLinearGradient(cx-R, cy-R, cx+R*0.2, cy+R*0.2);
+  hl.addColorStop(0, "rgba(255,255,255,0)"); hl.addColorStop(.45, "rgba(255,255,255,.35)"); hl.addColorStop(.55, "rgba(255,255,255,0)");
+  ctx.beginPath(); ctx.arc(cx, cy, R*0.92, 0, Math.PI*2); ctx.fillStyle = hl; ctx.fill();
+  ctx.restore();
+}
+function _wantSeal(){ const el=document.getElementById("opt-seal"); return !el || el.checked; }
 
 // ③ 스캔본: 빈 양식 위에 변수 줄만 얹음
 function renderScan(canvas, d){
@@ -2534,6 +2602,7 @@ function renderScan(canvas, d){
     txt(ctx, "등    급 : 1 급", 0.145, 0.440, 0.0172, "left", W, H);
   }
   drawVariables(ctx, d, W, H);
+  if(_wantSeal()) drawSilverSeal(ctx, W, H);
 }
 
 let CUR = null;
@@ -3014,6 +3083,7 @@ function doIssue(){
   }
 }
 document.getElementById("btn-issue").addEventListener("click", doIssue);
+document.getElementById("opt-seal").addEventListener("change", ()=>{ try{ renderAll(); }catch(e){} });
 
 // 발급 후 입력을 바꾸면 이전 결과를 숨기고 재발급을 안내
 document.querySelectorAll("input,select").forEach(el=>{
