@@ -13,7 +13,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/iruri/icon-192.png">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://dkfptmzld.github.io/iruri/adjustment-system.html">
-<meta property="og:title" content="수업기록표 정산 시스템 v19.40">
+<meta property="og:title" content="수업기록표 정산 시스템 v19.41">
 <meta property="og:description" content="이루리 실버 아카데미 수업기록표 정산 시스템">
 <meta property="og:image" content="https://dkfptmzld.github.io/iruri/og-image.png">
 <meta property="og:image:type" content="image/png">
@@ -22,12 +22,12 @@
 <meta property="og:site_name" content="이루리 실버 아카데미">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="수업기록표 정산 시스템 v19.40">
+<meta name="twitter:title" content="수업기록표 정산 시스템 v19.41">
 <meta name="twitter:description" content="이루리 실버 아카데미 수업기록표 정산 시스템">
 <meta name="twitter:image" content="https://dkfptmzld.github.io/iruri/og-image.png">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>수업기록표 정산 시스템 v19.40</title>
+<title>수업기록표 정산 시스템 v19.41</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
@@ -5145,7 +5145,7 @@ const DEFAULT_CENTERS = [];    // v19.39: 실제 센터 목록은 서버에서 �
  * - 정산 계산 3곳(tiUpdateSettleSummary/submitTiData/엑셀): name+region 매칭
  * - 기존 저장 데이터(region 없음)는 이름만으로 fallback → 호환성 유지
  */
-const SYSTEM_VERSION='v19.40';
+const SYSTEM_VERSION='v19.41';
 const BLOCK_MOBILE_ADMIN = false; // 모바일 관리자 모드 차단 (해제: false로 변경)
 const LS_T='settle_t_v4', LS_C='settle_c_v6', LS_CF='settle_cf_v2';
 /**
@@ -21192,11 +21192,12 @@ async function _sbAuth(grant, body){
  return { access_token:j.access_token, refresh_token:j.refresh_token, expires_at: j.expires_at ? j.expires_at*1000 : Date.now() + (j.expires_in||3600)*1000 };
 }
 async function _sbSignIn(name, hash){
- try{ const s = await _sbAuth('password', { email:_sbEmail(name), password:hash }); s.name = name; _sbSetSession(s); return true; }
+ try{ const s = await _sbAuth('password', { email:_sbEmail(name), password:hash }); s.name = name; _sbSetSession(s); try{ setTimeout(_rtEnsure, 300); }catch(_){} return true; }
  catch(_){ return false; }
 }
 function _sbSignOut(){
  const s = _sbGetSession(); _sbSetSession(null);
+ try{ _rtClose(); }catch(_){}   // v19.41: 실시간 연결도 끊음
  if(s && s.access_token) fetch(SB_URL + '/auth/v1/logout', { method:'POST', headers:{ apikey:SB_KEY, Authorization:'Bearer ' + s.access_token } }).catch(()=>{});
 }
 let _sbRefreshing = null;
@@ -21694,15 +21695,203 @@ function _sbModeBadge(){
  const d = document.createElement('div'); d.id = 'sbModeBadge';
  d.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99999;background:#3ECF8E;color:#06281a;font:700 11px/1.2 sans-serif;padding:5px 9px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.2);cursor:pointer;';
  d.textContent = 'Supabase 테스트 모드'; d.title = '누르면 원래(GAS)로 돌아가요';
+ setTimeout(()=>{ try{ _rtBadge(); }catch(_){} }, 0);   // v19.41: 실시간 연결 상태 표시
  d.onclick = ()=>{ if(confirm('Supabase 테스트 모드를 끄고 원래(GAS)로 돌아갈까요?')){ try{ localStorage.removeItem('iruri_backend'); }catch(_){} location.reload(); } };
  document.body.appendChild(d);
 }
 window.addEventListener('load', ()=>setTimeout(_sbModeBadge, 500));
 
+/* ═══ v19.41: 실시간 갱신 (Supabase 테스트 모드에서만) ═══
+ *  다른 기기에서 저장하면 1~2초 안에 이 화면도 바뀐다(새로고침 없이).
+ *  · Supabase Realtime 으로 rt_signal(표 이름 + 바뀐 시각)만 듣고, 신호가 오면 그 데이터를 평소처럼 다시 읽는다
+ *    (데이터 자체는 Realtime 으로 받지 않음 → 권한 규칙 그대로, 큰 정산 데이터도 문제없음)
+ *  · 같은 표 신호가 몰리면 1.2초 모아서 한 번만 / 이 기기에서 방금 저장했으면(내 저장이 되돌아온 신호) 잠시 뒤에
+ *  · 정산 편집 중이거나 센터를 아직 못 올렸으면 덮지 않고 미뤘다가 끝나면 반영
+ *  · 정산 화면은 보던 강사·탭·스크롤을 그대로 두고 내용만 바꿈
+ *  · 연결이 끊겼다 다시 붙으면 놓친 것을 한 번에 다시 읽음 */
+const RT_TOPIC = 'realtime:iruri-sync';
+let _rtWs = null, _rtState = 'off', _rtRef = 0, _rtJoinRef = '', _rtHb = null, _rtTok = '', _rtRetry = 0, _rtRetryT = null, _rtEverJoined = false, _rtSettleWarned = false;
+const _rtTimers = {};
+const RT_GROUP = { teachers:'teachers', teacher_accounts:'teachers', centers:'centers', settings:'settings', monthly_settlements:'settle',
+ submission_queue:'subs', submissions:'subs', schedule_requests:'schreq', signup_requests:'signups', presence:'presence',
+ deposit_records:'deposit', deposit_mappings:'deposit', deposit_meta:'deposit', deposit_logs:'deposit' };
+function _rtAdmin(){ try{ return typeof _isAdminMode === 'function' && _isAdminMode(); }catch(_){ return false; } }
+function _rtSend(event, payload, topic){
+ try{
+  if(!_rtWs || _rtWs.readyState !== 1) return;
+  const m = { topic: topic || RT_TOPIC, event, payload: payload || {}, ref: String(++_rtRef) };
+  if(!topic) m.join_ref = _rtJoinRef;
+  _rtWs.send(JSON.stringify(m));
+ }catch(_){}
+}
+function _rtSetState(s){ _rtState = s; _rtBadge(); }
+function _rtBadge(){
+ const b = document.getElementById('sbModeBadge'); if(!b) return;
+ const mark = _rtState === 'on' ? '●' : (_rtState === 'connecting' ? '…' : '○');
+ b.textContent = 'Supabase 테스트 모드 · 실시간 ' + mark;
+ b.title = (_rtState === 'on' ? '실시간 연결됨 — 다른 기기에서 저장하면 바로 바뀌어요' : '실시간 연결 안 됨 — 자동으로 다시 연결해요') + '\n누르면 원래(GAS)로 돌아가요';
+}
+function _rtClose(){
+ clearInterval(_rtHb); _rtHb = null;
+ if(_rtRetryT){ clearTimeout(_rtRetryT); _rtRetryT = null; }
+ const ws = _rtWs; _rtWs = null;
+ if(ws){ ws.onclose = null; try{ ws.close(); }catch(_){} }
+ if(_rtState !== 'off') _rtSetState('off');
+}
+function _rtLater(){
+ if(_rtRetryT || !_sbMode()) return;
+ const d = Math.min(30000, 1000 * Math.pow(2, _rtRetry++));
+ _rtRetryT = setTimeout(()=>{ _rtRetryT = null; _rtEnsure(); }, d);
+}
+async function _rtEnsure(){
+ if(!_sbMode()){ _rtClose(); return; }
+ const t = await _sbToken().catch(()=>null);
+ if(!t){ _rtClose(); return; }
+ if(_rtWs && (_rtWs.readyState === 0 || _rtWs.readyState === 1)){
+  if(t !== _rtTok && _rtState === 'on'){ _rtTok = t; _rtSend('access_token', { access_token:t }); }   // 로그인 열쇠가 새로 바뀌면 알려 줌
+  return;
+ }
+ if(_rtRetryT) return;
+ _rtConnect(t);
+}
+function _rtConnect(t){
+ _rtTok = t; _rtSetState('connecting');
+ let ws;
+ try{ ws = new WebSocket(SB_URL.replace(/^http/, 'ws') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(SB_KEY) + '&vsn=1.0.0'); }
+ catch(_){ _rtSetState('off'); _rtLater(); return; }
+ _rtWs = ws;
+ ws.onopen = ()=>{
+  _rtJoinRef = String(++_rtRef);
+  ws.send(JSON.stringify({ topic:RT_TOPIC, event:'phx_join', ref:_rtJoinRef, join_ref:_rtJoinRef, payload:{
+   config:{ broadcast:{ ack:false, self:false }, presence:{ key:'' }, postgres_changes:[{ event:'*', schema:'public', table:'rt_signal' }], private:false },
+   access_token:t } }));
+  clearInterval(_rtHb); _rtHb = setInterval(()=>_rtSend('heartbeat', {}, 'phoenix'), 25000);
+ };
+ ws.onmessage = (m)=>{
+  let j; try{ j = JSON.parse(m.data); }catch(_){ return; }
+  if(!j || j.topic !== RT_TOPIC) return;
+  if(j.event === 'phx_reply' && j.ref === _rtJoinRef){
+   if(j.payload && j.payload.status === 'ok'){
+    _rtSetState('on'); _rtRetry = 0;
+    if(_rtEverJoined) _rtCatchUp();   // 끊긴 사이 놓친 변경을 한 번에
+    _rtEverJoined = true;
+   } else { try{ ws.close(); }catch(_){} }
+   return;
+  }
+  if(j.event === 'postgres_changes'){
+   const rec = j.payload && j.payload.data && j.payload.data.record;
+   if(rec && rec.tbl) _rtQueue(rec.tbl);
+   return;
+  }
+  if(j.event === 'phx_error' || j.event === 'phx_close' || (j.event === 'system' && j.payload && j.payload.status === 'error')){ try{ ws.close(); }catch(_){} }
+ };
+ ws.onerror = ()=>{};
+ ws.onclose = ()=>{
+  clearInterval(_rtHb); _rtHb = null;
+  if(_rtWs === ws) _rtWs = null;
+  _rtSetState('off'); _rtLater();
+ };
+}
+function _rtQueue(tbl, delay){
+ const g = RT_GROUP[tbl] || tbl;
+ if(!_RT_RUN[g]) return;
+ clearTimeout(_rtTimers[g]);
+ _rtTimers[g] = setTimeout(()=>_rtRun(g), delay == null ? 1200 : delay);
+}
+async function _rtRun(g){
+ delete _rtTimers[g];
+ const ago = Date.now() - _rtOwnWriteAt;
+ if(g !== 'presence' && ago < 2500){ _rtQueue(g, 2600 - ago); return; }   // 방금 이 기기가 저장 → 저장이 다 끝난 뒤에
+ try{ await _RT_RUN[g](); }catch(e){ console.warn('[실시간 갱신]', g, e); }
+}
+function _rtCatchUp(){ Object.keys(_RT_RUN).forEach((g, i)=>_rtQueue(g, 300 + i * 200)); }
+function _rtSkipFirst(fn){ let first = true; return ()=>{ if(first){ first = false; return; } try{ fn(); }catch(_){} }; }   // _syncDBOnTabSwitch 가 먼저 한 번 그리는 것은 건너뜀(바뀐 게 있을 때만 다시 그림)
+
+const _RT_RUN = {
+ async teachers(){
+  if(!_rtAdmin()) return;
+  _invalidateTabSync('teachers');
+  await _syncDBOnTabSwitch('teachers', _rtSkipFirst(()=>{ if(STATE.view === 'teachers'){ renderTeacherStats(); renderTeacherMgr(); } }));
+ },
+ async centers(){
+  if(!_rtAdmin()) return;
+  if(_autoSyncTimer){ _rtQueue('centers', 4000); return; }   // 이 기기 센터 변경을 아직 못 올림 → 올린 뒤에
+  _invalidateTabSync('centers');
+  await _syncDBOnTabSwitch('centers', _rtSkipFirst(()=>{
+   if(STATE.view !== 'centers') return;
+   renderRegionStats(); populateTeacherFilter(); _renderCenterView();
+   try{ refreshCurrentTreeDetail(); }catch(_){}
+  }));
+ },
+ async settings(){
+  const me = (typeof _edMe === 'function') ? _edMe() : '';
+  const jobs = [
+   _edFetch().then(()=>{ try{ _edRerender(me); }catch(_){} }),
+   _scFetch().then(()=>{ try{ if(me) _scBadge(me); }catch(_){} try{ if(_rtAdmin()) _scRenderAdminBar(); }catch(_){} }),
+   _loadCustomAppsFromGAS()
+  ];
+  if(_rtAdmin()){
+   jobs.push(_srFetch().then(()=>{ try{ _renderSchedReqBanner(); }catch(_){} }));
+   jobs.push(_syncCenterMemoFromGAS().then(()=>{ try{ _renderCenterMemo(); }catch(_){} }));
+  }
+  await Promise.allSettled(jobs);
+ },
+ async settle(){
+  if(!_rtAdmin() || STATE.view !== 'settle') return;
+  const ym = window._settleViewedYm;
+  if(!ym || !STATE.data || !Array.isArray(STATE.data.teachers)) return;
+  if(_isEditMode){   // 편집 중엔 덮지 않음 → 편집을 마치면 반영
+   if(!_rtSettleWarned){ _rtSettleWarned = true; showToast('ℹ️ 다른 기기에서 ' + ym + ' 정산이 바뀌었어요 — 편집을 마치면 반영돼요'); }
+   _rtQueue('settle', 5000); return;
+  }
+  _rtSettleWarned = false;
+  const r = await _SB_READ.getMonthlySnapshot({ yearMonth:ym });
+  if(!(r && r.ok && r.data && Array.isArray(r.data.teachers) && r.data.teachers.length)) return;   // 빈 정산은 절대 덮지 않음
+  if(window._settleViewedYm !== ym || STATE.view !== 'settle') return;
+  if(_isEditMode){ _rtQueue('settle', 5000); return; }
+  const sy = _normYM(r.yearMonth || ''); if(sy && sy !== _normYM(ym)) return;
+  const sa = String(r.savedAt || '');
+  if(sa && _rtSnapSeen[ym] === sa) return;   // 이미 가진 판(또는 방금 내가 저장한 판)
+  const key = MONTHLY_KEY_PREFIX + ym.replace(/\s/g, '_');
+  let loc = null; try{ loc = JSON.parse(localStorage.getItem(key) || 'null'); }catch(_){}
+  const data = r.data; data.teachers = _normFeePct(data.teachers);
+  if(loc && loc.data && JSON.stringify(loc.data.teachers) === JSON.stringify(data.teachers)){ _rtSnapSeen[ym] = sa; return; }   // 내용이 같음
+  if(loc && loc.data && Array.isArray(loc.data.teachers) && loc.data.teachers.length){
+   try{ localStorage.setItem(key + '_bak', JSON.stringify({ ym, savedAt:loc.savedAt || '', backedUpAt:new Date().toISOString(), data:loc.data })); }catch(_){}   // 덮기 전 백업(기존 규칙과 같음)
+  }
+  const prev = STATE.data.teachers[STATE.cur];
+  const prevName = prev ? String(prev.name || '').trim() : '';
+  const prevTab = STATE.tab;
+  const mc = document.getElementById('mainContent'); const sc = mc ? mc.scrollTop : 0;
+  STATE.data = data;
+  renderSettle();
+  try{ localStorage.setItem(key, JSON.stringify({ ym, savedAt: sa || new Date().toISOString(), data })); }catch(_){}   // 서버 판의 저장시각으로 기억
+  const idx = prevName ? data.teachers.findIndex(t=>String(t.name || '').trim() === prevName) : -1;
+  if(idx > 0) selT(idx);
+  if(idx >= 0 && prevTab && prevTab !== 'ledger') try{ setTab(prevTab); }catch(_){}
+  if(mc) mc.scrollTop = sc;
+  _rtSnapSeen[ym] = sa;
+  showToast('🔄 다른 기기에서 바뀐 ' + ym + ' 정산을 반영했어요');
+ },
+ async subs(){ if(_rtAdmin() && STATE.view === 'submissions') await renderSubmissionsView(); },
+ async schreq(){ if(_rtAdmin()) await _loadSchedRequests(true); },
+ async signups(){ if(!_rtAdmin()) return; _refreshSignupsBadge(); if(STATE.view === 'signups') renderSignupsView(); },
+ async presence(){ if(typeof _presencePollOn !== 'undefined' && _presencePollOn && !document.hidden) await _refreshPresenceWidget(); },
+ async deposit(){ if(_rtAdmin() && STATE.view === 'deposit') await _depSyncFromGAS(); }
+};
+window.addEventListener('load', ()=>setTimeout(_rtEnsure, 1500));
+setInterval(()=>{ _rtEnsure().catch(()=>{}); }, 20000);   // 끊겼는지·로그인 열쇠가 바뀌었는지 확인
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) _rtEnsure().catch(()=>{}); });
+
 /* v19.09: 읽은 뒤 Supabase와 나란히 비교(화면·동작은 그대로) / v19.10: 테스트 모드면 Supabase에서 바로 */
+var _rtSnapSeen = {}, _rtOwnWriteAt = 0;   // v19.41: 실시간 갱신 — 이 기기가 가진 정산 판(저장시각) / 이 기기가 마지막으로 저장한 때
 async function gasGet(params, ms, scope){
  if(_sbMode() && params && _SB_READ[params.action]){
-  try{ return await _SB_READ[params.action](params); }catch(e){ return { ok:false, message:String((e && e.message) || e) }; }
+  try{
+   const r = await _SB_READ[params.action](params);
+   if(params.action === 'getMonthlySnapshot' && r && r.ok && r.savedAt) _rtSnapSeen[params.yearMonth] = String(r.savedAt);
+   return r;
+  }catch(e){ return { ok:false, message:String((e && e.message) || e) }; }
  }
  const r = await _gasGetRaw(params, ms, scope);
  try{ _sbShadowAfterGet(params, r); }catch(_){}
@@ -21756,6 +21945,8 @@ function _gasParse(txt){
 }
 async function gasPost(body, ms=45000){
  if(_sbMode() && body && _SB_POST[body.action]){   // v19.10: 테스트 모드 → Supabase에 저장
+  if(body.action !== 'updatePresence' && body.action !== 'removePresence') _rtOwnWriteAt = Date.now();   // v19.41: 내 저장이 되돌아온 신호는 조금 뒤에 처리
+  if(body.action === 'saveMonthlySnapshot' && body.yearMonth) _rtSnapSeen[body.yearMonth] = String(body.savedAt || '');
   try{ return await _SB_POST[body.action](body); }catch(e){ return { ok:false, message:String((e && e.message) || e) }; }
  }
  const ctrl = new AbortController();
@@ -22418,9 +22609,9 @@ function _goPlan(){
   ov.innerHTML='<div style="height:48px;flex-shrink:0;background:#fff;border-bottom:1px solid #E3E1D8;display:flex;align-items:center;justify-content:space-between;padding:0 14px;">'
    +'<span style="font-size:14px;font-weight:800;color:#12603E;display:flex;align-items:center;gap:7px;">🗓️ 계획서</span>'
    +'<button onclick="_closePlan()" aria-label="닫기" style="border:0;background:#f0f0eb;border-radius:9px;width:36px;height:36px;font-size:16px;cursor:pointer;color:#555;">✕</button></div>'
-   +'<iframe id="planAppFrame" src="recreation-plan.html?v=19.40&t='+Date.now()+'" style="flex:1;width:100%;border:0;display:block;" allow="fullscreen"></iframe>';
+   +'<iframe id="planAppFrame" src="recreation-plan.html?v=19.41&t='+Date.now()+'" style="flex:1;width:100%;border:0;display:block;" allow="fullscreen"></iframe>';
   document.body.appendChild(ov);
- } else { ov.style.display='flex'; const _pu='recreation-plan.html?v=19.40&t='+Date.now(); try{ const f=document.getElementById('planAppFrame'); if(f&&f.contentWindow){ f.contentWindow.location.replace(_pu); } else if(f){ f.src=_pu; } }catch(_){ try{ document.getElementById('planAppFrame').src=_pu; }catch(__){} } }
+ } else { ov.style.display='flex'; const _pu='recreation-plan.html?v=19.41&t='+Date.now(); try{ const f=document.getElementById('planAppFrame'); if(f&&f.contentWindow){ f.contentWindow.location.replace(_pu); } else if(f){ f.src=_pu; } }catch(_){ try{ document.getElementById('planAppFrame').src=_pu; }catch(__){} } }
  try{ document.body.style.overflow='hidden'; }catch(_){}
 }
 function _closePlan(){ const ov=document.getElementById('planAppOverlay'); if(ov) ov.style.display='none'; try{ document.body.style.overflow=''; }catch(_){} }
