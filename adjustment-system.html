@@ -13,7 +13,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/iruri/icon-192.png">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://dkfptmzld.github.io/iruri/adjustment-system.html">
-<meta property="og:title" content="수업기록표 정산 시스템 v19.39">
+<meta property="og:title" content="수업기록표 정산 시스템 v19.40">
 <meta property="og:description" content="이루리 실버 아카데미 수업기록표 정산 시스템">
 <meta property="og:image" content="https://dkfptmzld.github.io/iruri/og-image.png">
 <meta property="og:image:type" content="image/png">
@@ -22,12 +22,12 @@
 <meta property="og:site_name" content="이루리 실버 아카데미">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="수업기록표 정산 시스템 v19.39">
+<meta name="twitter:title" content="수업기록표 정산 시스템 v19.40">
 <meta name="twitter:description" content="이루리 실버 아카데미 수업기록표 정산 시스템">
 <meta name="twitter:image" content="https://dkfptmzld.github.io/iruri/og-image.png">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>수업기록표 정산 시스템 v19.39</title>
+<title>수업기록표 정산 시스템 v19.40</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
@@ -5145,7 +5145,7 @@ const DEFAULT_CENTERS = [];    // v19.39: 실제 센터 목록은 서버에서 �
  * - 정산 계산 3곳(tiUpdateSettleSummary/submitTiData/엑셀): name+region 매칭
  * - 기존 저장 데이터(region 없음)는 이름만으로 fallback → 호환성 유지
  */
-const SYSTEM_VERSION='v19.39';
+const SYSTEM_VERSION='v19.40';
 const BLOCK_MOBILE_ADMIN = false; // 모바일 관리자 모드 차단 (해제: false로 변경)
 const LS_T='settle_t_v4', LS_C='settle_c_v6', LS_CF='settle_cf_v2';
 /**
@@ -18133,6 +18133,9 @@ function _renderSidebarYM(ym){
  const submitted=(STATE.data?.teachers||[]).length;
  const pct=total?Math.round(submitted/total*100):0;
  const _pendingDone=(STATE.data?.teachers||[]).filter(t=>(t.lessons?.length>0)&&t.settleStatus!=='done').length;
+ // v19.40: 미제출(스케줄에 수업이 있는데 아직 안 낸 강사) 수 — 명단 복사 버튼과 같은 기준
+ const _subSet=new Set((STATE.data?.teachers||[]).map(t=>String(t.name||'').trim()));
+ const _unsub=(DB.teachers||[]).filter(t=>t&&t.name&&!_subSet.has(String(t.name).trim())&&(()=>{ try{ return _teacherScheduleRows(t.name).length>0; }catch(_){ return true; } })()).length;
  container.style.display='block';
  container.style.padding='14px 14px 12px';
  container.style.borderBottom='1px solid var(--border)';
@@ -18155,10 +18158,31 @@ function _renderSidebarYM(ym){
    <div style="height:5px;background:var(--border);border-radius:3px;overflow:hidden;">
     <div style="width:${pct}%;height:100%;background:var(--green);border-radius:3px;transition:width .3s;"></div>
    </div>
+   ${_unsub>0?`<button onclick="copyUnsubmitted('${String(loadedYm).replace(/'/g,"\\'")}')" title="아직 수업기록표를 내지 않은 강사 이름을 지역별로 복사(카톡에 붙여넣기)" style="width:100%;margin-top:8px;height:28px;border:1px solid var(--border);border-radius:7px;background:#fff;color:var(--text2);font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;">📋 미제출 ${_unsub}명 명단 복사 (카톡용)</button>`:''}
   </div>
   ${_pendingDone>0?`<button onclick="markAllSettled()" title="미정산 강사를 한번에 정산완료로 변경" style="width:100%;margin-top:10px;height:32px;border:none;border-radius:8px;background:var(--green);color:white;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;">✓ 미정산 ${_pendingDone}명 전체 완료</button>`:''}`;
  try{ _srvRender('settle'); }catch(_){}   // v15.89: 다시 그려도 상태 줄 유지
  try{ _renderMobileMonthBar(loadedYm); }catch(_){}   // v16.10: 모바일 월 바 동기화
+}
+
+// v19.40: 이번 달 수업기록표 미제출 강사 이름을 지역별로 복사 — 카톡 공지용
+//  스케줄(센터 관리)에 수업이 있는 강사만 '미제출'로 묶고, 스케줄이 없는 강사는 따로 한 줄로(확인용)
+function copyUnsubmitted(ym){
+ ym = ym || STATE.data?.teachers?.[0]?.yearMonth || '';
+ const sub = new Set((STATE.data?.teachers||[]).map(t=>String(t.name||'').trim()));
+ const todo = (DB.teachers||[]).filter(t=>t && t.name && !sub.has(String(t.name).trim()));
+ if(!todo.length){ showToast('모두 제출했어요 🎉'); return; }
+ const hasSch = n=>{ try{ return _teacherScheduleRows(n).length>0; }catch(_){ return true; } };
+ const main = todo.filter(t=>hasSch(t.name)), noSch = todo.filter(t=>!hasSch(t.name));
+ const ORD=['서울','인천','수원'], by={};
+ main.forEach(t=>{ const r=t.region||'기타'; (by[r]=by[r]||[]).push(t.name); });
+ const regs=Object.keys(by).sort((a,b)=>{ const ia=ORD.indexOf(a), ib=ORD.indexOf(b); return (ia<0?9:ia)-(ib<0?9:ib) || a.localeCompare(b,'ko'); });
+ const lines=[`[${ym} 수업기록표] 아직 제출하지 않은 선생님 (${main.length}명)`, ''];
+ regs.forEach(r=>lines.push(`${r}: ${by[r].sort((a,b)=>a.localeCompare(b,'ko')).join(', ')}`));
+ lines.push('', '이루리 앱 → 수업기록표 작성 → 제출 부탁드려요 🙏');
+ if(noSch.length) lines.push('', `(참고 · 스케줄에 수업이 없는 분: ${noSch.map(t=>t.name).sort((a,b)=>a.localeCompare(b,'ko')).join(', ')})`);
+ const txt=lines.join('\n');
+ (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>showToast(`📋 미제출 ${main.length}명 명단을 복사했어요 — 카톡에 붙여넣기 하세요`)).catch(()=>{ try{ prompt('아래 내용을 복사하세요', txt); }catch(_){} });
 }
 
 // 미정산 강사를 한번에 정산완료로 처리
@@ -21699,7 +21723,10 @@ async function _gasGetRaw(params, ms=45000, scope){
   let last = null, lastErr = null;
   for(let i=0; i<=_GAS_GET_RETRY; i++){
    const ctrl = new AbortController();
-   const id = setTimeout(()=>ctrl.abort(), ms);
+   // v19.40: 구글 서버가 가끔 요청 하나를 통째로 붙잡고 답을 안 줌(같은 요청을 바로 다시 보내면 1~2초 만에 옴).
+   //  첫 시도 45초를 다 기다리지 않고 15초 → 25초 → 원래 시간으로 끊어 다시 보냄
+   const _cap = i===0 ? 15000 : (i===1 ? 25000 : ms);
+   const id = setTimeout(()=>ctrl.abort(), Math.min(ms, _cap));
    try{
     const res = await fetch(GAS_URL + '?' + qs, {signal:ctrl.signal});
     last = _gasParse(await res.text());   // v15.83: HTML/404 응답도 안전 처리
@@ -22391,9 +22418,9 @@ function _goPlan(){
   ov.innerHTML='<div style="height:48px;flex-shrink:0;background:#fff;border-bottom:1px solid #E3E1D8;display:flex;align-items:center;justify-content:space-between;padding:0 14px;">'
    +'<span style="font-size:14px;font-weight:800;color:#12603E;display:flex;align-items:center;gap:7px;">🗓️ 계획서</span>'
    +'<button onclick="_closePlan()" aria-label="닫기" style="border:0;background:#f0f0eb;border-radius:9px;width:36px;height:36px;font-size:16px;cursor:pointer;color:#555;">✕</button></div>'
-   +'<iframe id="planAppFrame" src="recreation-plan.html?v=19.39&t='+Date.now()+'" style="flex:1;width:100%;border:0;display:block;" allow="fullscreen"></iframe>';
+   +'<iframe id="planAppFrame" src="recreation-plan.html?v=19.40&t='+Date.now()+'" style="flex:1;width:100%;border:0;display:block;" allow="fullscreen"></iframe>';
   document.body.appendChild(ov);
- } else { ov.style.display='flex'; const _pu='recreation-plan.html?v=19.39&t='+Date.now(); try{ const f=document.getElementById('planAppFrame'); if(f&&f.contentWindow){ f.contentWindow.location.replace(_pu); } else if(f){ f.src=_pu; } }catch(_){ try{ document.getElementById('planAppFrame').src=_pu; }catch(__){} } }
+ } else { ov.style.display='flex'; const _pu='recreation-plan.html?v=19.40&t='+Date.now(); try{ const f=document.getElementById('planAppFrame'); if(f&&f.contentWindow){ f.contentWindow.location.replace(_pu); } else if(f){ f.src=_pu; } }catch(_){ try{ document.getElementById('planAppFrame').src=_pu; }catch(__){} } }
  try{ document.body.style.overflow='hidden'; }catch(_){}
 }
 function _closePlan(){ const ov=document.getElementById('planAppOverlay'); if(ov) ov.style.display='none'; try{ document.body.style.overflow=''; }catch(_){} }
@@ -22523,6 +22550,7 @@ function _awaitFreshForAdmin(){
    const b=document.getElementById('fwBar'), pe=document.getElementById('fwPct'), te=document.getElementById('fwTime'), ne=document.getElementById('fwNote');
    if(b) b.style.width='100%'; if(pe) pe.textContent='100%'; if(te) te.innerHTML=`완료 · <b>${sec(total)}</b> 걸렸어요`; if(ne) ne.textContent=''; }
   setTimeout(()=>{ try{ o.remove(); }catch(_){} }, late?0:450);
+  if(late){ try{ window._freshP.then(()=>{ if(window._freshTOk && window._freshCOk){ try{ showToast('✅ 늦게 왔지만 이제 최신 정보로 맞췄어요'); }catch(_){} } }); }catch(_){} }   // v19.40: 늦게라도 받으면 알려 줌
   if(late || !(window._freshTOk && window._freshCOk)){ try{ showToast('⚠️ 서버 응답이 늦어 기기에 저장된 정보로 보여요. 고치기 전에 잠시 후 새로고침해 주세요'); }catch(_){} }
   else if(Date.now()-shown>800){ try{ showToast(`✅ 최신 정보로 맞췄어요 (${sec(total)})`); }catch(_){} } };
  const to=setTimeout(()=>done(true), LIMIT);
