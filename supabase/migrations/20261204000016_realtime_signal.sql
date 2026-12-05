@@ -43,3 +43,4 @@ begin
     alter publication supabase_realtime add table public.rt_signal;
   end if;
 end $$;
+
