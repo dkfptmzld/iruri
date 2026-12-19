@@ -13,7 +13,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/iruri/icon-192.png">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://dkfptmzld.github.io/iruri/adjustment-system.html">
-<meta property="og:title" content="수업기록표 정산 시스템 v19.45">
+<meta property="og:title" content="수업기록표 정산 시스템 v19.46">
 <meta property="og:description" content="이루리 실버 아카데미 수업기록표 정산 시스템">
 <meta property="og:image" content="https://dkfptmzld.github.io/iruri/og-image.png">
 <meta property="og:image:type" content="image/png">
@@ -22,12 +22,12 @@
 <meta property="og:site_name" content="이루리 실버 아카데미">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="수업기록표 정산 시스템 v19.45">
+<meta name="twitter:title" content="수업기록표 정산 시스템 v19.46">
 <meta name="twitter:description" content="이루리 실버 아카데미 수업기록표 정산 시스템">
 <meta name="twitter:image" content="https://dkfptmzld.github.io/iruri/og-image.png">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>수업기록표 정산 시스템 v19.45</title>
+<title>수업기록표 정산 시스템 v19.46</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
@@ -5146,7 +5146,7 @@ const DEFAULT_CENTERS = [];    // v19.39: 실제 센터 목록은 서버에서 �
  * - 정산 계산 3곳(tiUpdateSettleSummary/submitTiData/엑셀): name+region 매칭
  * - 기존 저장 데이터(region 없음)는 이름만으로 fallback → 호환성 유지
  */
-const SYSTEM_VERSION='v19.45';
+const SYSTEM_VERSION='v19.46';
 const BLOCK_MOBILE_ADMIN = false; // 모바일 관리자 모드 차단 (해제: false로 변경)
 const LS_T='settle_t_v4', LS_C='settle_c_v6', LS_CF='settle_cf_v2';
 /**
@@ -15281,12 +15281,18 @@ async function _gasPostRetry(body, tries=3){
 const LS_CTR_UNSENT='iruri_ctr_unsent';
 function _ctrUnsentAll(){
  try{ const o=JSON.parse(localStorage.getItem(LS_CTR_UNSENT)||'{}')||{}; const now=Date.now(); let ch=false;
-  Object.keys(o).forEach(k=>{ if(now-(Number(o[k])||0) > 7*864e5){ delete o[k]; ch=true; } });
+  Object.keys(o).forEach(k=>{ const t=(o[k]&&typeof o[k]==='object')?o[k].t:o[k]; if(now-(Number(t)||0) > 7*864e5){ delete o[k]; ch=true; } });   // v19.46: 값은 시각 또는 {t, v}
   if(ch) localStorage.setItem(LS_CTR_UNSENT, JSON.stringify(o)); return o; }catch(_){ return {}; }
 }
 function _ctrUnsentMark(c, on){
  try{ if(!c || c.name==null) return; const o=_ctrUnsentAll(), k=_tombKey(c.name,c.region);
-  if(on) o[k]=Date.now(); else delete o[k]; localStorage.setItem(LS_CTR_UNSENT, JSON.stringify(o)); }catch(_){}
+  if(on){
+   // v19.46: Supabase에선 '이 수정이 바탕으로 삼은 서버 판 번호'도 기억 → 새로고침 뒤에도 다른 기기의 더 새 수정을 옛 값으로 덮지 않음
+   const prev=o[k]; let v=(prev&&typeof prev==='object')?prev.v:undefined;
+   try{ if(v===undefined && typeof _sbMode==='function' && _sbMode()){ const bv=_sbVer.c[_sbCK(c.name,c.region)]; if(bv!==undefined) v=bv; } }catch(_){}
+   o[k]=(v===undefined)?Date.now():{t:Date.now(), v};
+  } else delete o[k];
+  localStorage.setItem(LS_CTR_UNSENT, JSON.stringify(o)); }catch(_){}
 }
 function _mergeCenters(gasCenters){
  // v19.03: 서버 목록이 기준. 기기에만 있거나 기기 내용이 다른 센터는 '이 기기에서 저장하다 못 올린 것'일 때만 기기 값을 쓰고 다시 올림
@@ -21483,6 +21489,17 @@ const _sbJ = (body, extra) => ({ method:'POST', headers:Object.assign({ 'Content
 async function _sbRpc(fn, args, anon){ return (anon ? _sbAnon : _sbRest)('rpc/' + fn, _sbJ(args || {})); }
 function _sbIsStale(e){ return /P0409|stale_version/.test(String(e && e.message || e)); }
 let _sbStaleToastAt = 0;
+/* v19.46: '다른 기기에서 먼저 바뀜'으로 버려진 이 기기의 내용은 변경 이력(오류 기록)에 남김 — 필요하면 보고 다시 입력 */
+function _sbLogRejected(kind, x){
+ try{
+  if(!x || x.name == null) return;
+  let detail = '';
+  if(kind === '센터'){ const sm = _cmTeacherSummary(x); detail = Object.keys(sm).map(t=>`${t} · ${sm[t].text}`).join(' / ') || '강사 없음'; if(x.address) detail += ' / 주소: ' + x.address; }
+  else detail = JSON.stringify(Object.assign({}, x, { account: x.account ? '(계좌 있음)' : '' })).slice(0, 300);
+  pushErrorLog(`${kind} 저장 안 됨 — 다른 기기에서 먼저 바뀜: ${x.name}${x.region ? '(' + x.region + ')' : ''}`,
+   `이 기기에서 저장하려던 내용(서버 내용을 따르고 버림): ${esc(detail)}`);
+ }catch(_){}
+}
 const _sbStalePullAt = {}, _sbStalePullT = {};
 function _sbStaleNotice(kind){
  if(Date.now() - _sbStaleToastAt > 5000){ _sbStaleToastAt = Date.now(); try{ showToast('⚠️ 다른 기기에서 먼저 바뀌어 저장하지 못했어요. 최신 정보를 다시 불러올게요'); }catch(_){} }
@@ -21495,10 +21512,40 @@ function _sbStaleNotice(kind){
 }
 /* 읽을 때 버전 기억(저장 때 '내가 본 버전 + 1'로 보냄) */
 const _sbGetTeachersBase = _SB_GET.getTeachers, _sbGetCentersBase = _SB_GET.getCenters;
-async function _sbRememberVersions(){
- const [t, c] = await Promise.all([_sbAll('teachers?select=name,version'), _sbAll('centers?select=name,region,version')]);
- t.forEach(r=>{ _sbVer.t[r.name] = r.version; }); c.forEach(r=>{ _sbVer.c[_sbCK(r.name, r.region)] = r.version; });
+/* v19.46: 판 번호 = '이 기기 값이 바탕으로 삼은 서버 판'.
+ *  [고친 문제] 저장 직전(동기화 전 다시 받기) 서버 목록을 받을 때마다 모든 판 번호를 서버 최신으로 덮어서,
+ *   이 기기에서 고친(또는 못 올린) 센터가 다른 기기의 더 새 수정을 거절 없이 옛 값으로 덮었다
+ *   (12/5 시험: 못 올린 표시가 남은 센터 96곳이 한꺼번에 덮임). → 서버 값을 기억해 두고,
+ *   이 기기 값이 서버 값과 같을 때만 서버 판으로 맞춘다. 다르면(이 기기에서 고침) 원래 판을 지켜,
+ *   그사이 다른 기기가 바꿨으면 저장이 '먼저 바뀜'으로 거절되고 서버 값을 따른다. */
+const _sbSrv = { c:null, t:null };   // 마지막으로 받은 서버 목록 {키: {v: 판, data}}
+function _sbAdoptVersions(kind){
+ const srv = _sbSrv[kind]; if(!srv) return;
+ const ver = kind === 'c' ? _sbVer.c : _sbVer.t;
+ const unsent = kind === 'c' ? _ctrUnsentAll() : {};
+ (kind === 'c' ? (DB.centers || []) : (DB.teachers || [])).forEach(x=>{
+  if(!x || x.name == null) return;
+  const k = kind === 'c' ? _sbCK(x.name, x.region) : String(x.name);
+  const s = srv.get(k); if(!s) return;
+  if(_sbSame(s.data, x)){ ver[k] = s.v; return; }                       // 서버와 같음 → 서버 판
+  if(ver[k] !== undefined) return;                                       // 이 기기에서 고침 → 원래 판 유지
+  // 이번 접속에서 처음 보는데 서버와 다름: 못 올린 표시에 바탕 판이 있으면 그것, 없으면(옛 표시) 서버 판보다 옛 것으로 → 저장 시 거절되고 서버 값을 따름
+  if(kind === 'c'){ const m = unsent[_tombKey(x.name, x.region)];
+   if(m){ ver[k] = (typeof m === 'object' && m.v !== undefined) ? m.v : 0; return; } }
+  ver[k] = s.v;                                                          // 그 밖(새로 연 기기의 옛 캐시 등)은 곧 서버 값으로 합쳐짐
+ });
 }
+function _sbCacheSrv(kind, r, vers){
+ try{
+  const vm = new Map((vers || []).map(v=>[kind === 'c' ? _sbCK(v.name, v.region) : String(v.name), v.version]));
+  const m = new Map();
+  ((r && r.data) || []).forEach(d=>{ if(!d || d.name == null) return; const k = kind === 'c' ? _sbCK(d.name, d.region) : String(d.name);
+   if(vm.has(k)) m.set(k, { v:vm.get(k), data:JSON.parse(JSON.stringify(d)) }); });
+  _sbSrv[kind] = m;
+  setTimeout(()=>{ try{ _sbAdoptVersions(kind); }catch(_){} }, 0);   // 받아 온 쪽이 합치기를 끝낸 뒤에 맞춤
+ }catch(_){}
+}
+function _sbSrvSet(kind, k, v, data){ try{ if(_sbSrv[kind]) _sbSrv[kind].set(k, { v, data:JSON.parse(JSON.stringify(data)) }); }catch(_){} }
 
 /* 테스트 모드 읽기(비교용 _SB_GET 위에 몇 가지를 더함) */
 const _SB_READ = Object.assign({}, _SB_GET, {
@@ -21508,11 +21555,13 @@ const _SB_READ = Object.assign({}, _SB_GET, {
    const rows = await _sbRpc('teacher_names', {}, true);
    return { ok:true, data:(rows||[]).map(r=>({ name:r.name, region:r.region||'' })) };
   }
-  const r = await _sbGetTeachersBase(p); _sbRememberVersions().catch(()=>{}); return r;
+  const [r, vers] = await Promise.all([_sbGetTeachersBase(p), _sbAll('teachers?select=name,version')]);
+  _sbCacheSrv('t', r, vers); return r;   // v19.46
  },
  async getCenters(p){
   if(!(await _sbToken())) return { ok:false, message:'로그인 전' };
-  const r = await _sbGetCentersBase(p); _sbRememberVersions().catch(()=>{}); return r;
+  const [r, vers] = await Promise.all([_sbGetCentersBase(p), _sbAll('centers?select=name,region,version&deleted_at=is.null')]);
+  _sbCacheSrv('c', r, vers); return r;   // v19.46
  },
  async getSystemSettings(){
   if(await _sbToken()) return _SB_GET.getSystemSettings();
@@ -21551,13 +21600,13 @@ async function _sbSaveTeacherRow(t, allowAdd){
  if(!cur.length){
   if(!allowAdd) return { ok:false, notExist:true, message:'없는 강사라 새로 만들지 않았어요(강사 추가는 관리자 화면에서)' };
   await _sbRest('teachers', _sbJ({ name, region:t.region||'', data }, { Prefer:'return=minimal' }));
-  _sbVer.t[name] = 1;
+  _sbVer.t[name] = 1; _sbSrvSet('t', name, 1, t);
  } else {
   if(cur[0].deleted_at && !allowAdd) return { ok:false, notExist:true, message:'지운 강사라 다시 만들지 않았어요(강사 추가는 관리자 화면에서)' };
   const known = (_sbVer.t[name] !== undefined) ? _sbVer.t[name] : cur[0].version;
   const r = await _sbRest('teachers?name=eq.' + _sbQ(name), { method:'PATCH', headers:{ 'Content-Type':'application/json', Prefer:'return=representation' },
    body:JSON.stringify({ region:t.region||'', data, deleted_at:null, version:known + 1 }) });
-  if(r && r[0]) _sbVer.t[name] = r[0].version;
+  if(r && r[0]){ _sbVer.t[name] = r[0].version; _sbSrvSet('t', name, r[0].version, t); }
  }
  if(t.account !== undefined){
   await _sbRest('teacher_accounts?on_conflict=teacher_name', _sbJ({ teacher_name:name, account:String(t.account||'') }, { Prefer:'resolution=merge-duplicates,return=minimal' }));
@@ -21568,13 +21617,13 @@ async function _sbSaveCenterRow(c){
  const name = String(c.name || ''), region = String(c.region || ''), k = _sbCK(name, region);
  const cur = await _sbRest('centers?select=version,deleted_at&name=eq.' + _sbQ(name) + '&region=eq.' + _sbQ(region));
  if(!cur.length){
-  await _sbRest('centers', _sbJ({ name, region, data:c }, { Prefer:'return=minimal' })); _sbVer.c[k] = 1;
+  await _sbRest('centers', _sbJ({ name, region, data:c }, { Prefer:'return=minimal' })); _sbVer.c[k] = 1; _sbSrvSet('c', k, 1, c);
   return { ok:true, message:'추가 완료' };
  }
  const known = (_sbVer.c[k] !== undefined) ? _sbVer.c[k] : cur[0].version;
  const r = await _sbRest('centers?name=eq.' + _sbQ(name) + '&region=eq.' + _sbQ(region), { method:'PATCH', headers:{ 'Content-Type':'application/json', Prefer:'return=representation' },
   body:JSON.stringify({ data:c, deleted_at:null, version:known + 1 }) });
- if(r && r[0]) _sbVer.c[k] = r[0].version;
+ if(r && r[0]){ _sbVer.c[k] = r[0].version; _sbSrvSet('c', k, r[0].version, c); }
  return { ok:true, message:'수정 완료' };
 }
 const _sbSame = (a, b) => JSON.stringify(_sbNorm(a)) === JSON.stringify(_sbNorm(b));
@@ -21605,8 +21654,9 @@ const _SB_POST = {
  async approveSignup(b){ return _sbRpc('approve_signup', { p_name:b.name }); },
  async rejectSignup(b){ await _sbRest('signup_requests?name=eq.' + _sbQ(b.name), { method:'DELETE' }); return { ok:true, message:'거절됨' }; },
  async saveTeacher(b){
+  try{ _sbAdoptVersions('t'); }catch(_){}
   try{ return await _sbSaveTeacherRow(b.teacher || {}, b.allowAdd === true || (b.teacher && b.teacher._allowAdd === true)); }
-  catch(e){ if(_sbIsStale(e)){ _sbStaleNotice('teachers'); return { ok:false, stale:true, message:'다른 기기에서 먼저 바뀌었어요' }; } throw e; }
+  catch(e){ if(_sbIsStale(e)){ _sbLogRejected('강사', b.teacher); _sbStaleNotice('teachers'); return { ok:false, stale:true, message:'다른 기기에서 먼저 바뀌었어요' }; } throw e; }
  },
  async setTeacherFlag(b){ return _sbRpc('set_teacher_flag', { p_name:b.name, p_key:b.key, p_value:b.value }); },
  async deleteTeacher(b){
@@ -21619,10 +21669,12 @@ const _SB_POST = {
   return (r && r.length) ? { ok:true, message:'삭제 완료' } : { ok:false, message:'해당 강사 없음' };
  },
  async saveCenter(b){
+  try{ _sbAdoptVersions('c'); }catch(_){}
   try{ const r = await _sbSaveCenterRow(b.center || {}); try{ _ctrUnsentMark(b.center, false); }catch(_){} return r; }
   catch(e){
    if(_sbIsStale(e)){
-    try{ _ctrUnsentMark(b.center, false); }catch(_){}   // v19.43: 다른 기기가 먼저 바꿈 → 서버 내용을 따름(이 기기 값을 다시 올리지 않음 — 탭·기기끼리 번갈아 덮어쓰던 고리 차단)
+    try{ _ctrUnsentMark(b.center, false); }catch(_){}
+    _sbLogRejected('센터', b.center);   // v19.43: 다른 기기가 먼저 바꿈 → 서버 내용을 따름(이 기기 값을 다시 올리지 않음 — 탭·기기끼리 번갈아 덮어쓰던 고리 차단)
     _sbStaleNotice('centers'); return { ok:false, stale:true, message:'다른 기기에서 먼저 바뀌었어요' };
    }
    throw e;
@@ -21641,6 +21693,7 @@ const _SB_POST = {
  },
  /* 전체 동기화 → 실제로 바뀐 항목만 한 건씩. 목록에 없다고 지우지 않음. 다른 기기에서 먼저 바뀐 항목은 건너뜀 */
  async syncCenters(b){
+  try{ _sbAdoptVersions('c'); }catch(_){}
   const srv = await _sbAll('centers?select=name,region,data,version,deleted_at');
   const m = new Map(srv.map(r=>[_sbCK(r.name, r.region), r]));
   let saved = 0, skipped = 0, stale = 0;
@@ -21648,13 +21701,14 @@ const _SB_POST = {
    const k = _sbCK(c.name, c.region), s = m.get(k);
    if(s && s.deleted_at){ skipped++; continue; }                 // 서버에서 지운 센터 → 되살리지 않음
    if(s && _sbSame(s.data, c)) continue;
-   if(s && _sbVer.c[k] !== undefined && _sbVer.c[k] !== s.version){ stale++; try{ _ctrUnsentMark(c, false); }catch(_){} continue; }   // 다른 기기에서 먼저 바뀜 → 서버 내용을 따름
-   try{ await _sbSaveCenterRow(c); saved++; try{ _ctrUnsentMark(c, false); }catch(_){} }catch(e){ if(_sbIsStale(e)){ stale++; try{ _ctrUnsentMark(c, false); }catch(_){} } else throw e; }
+   if(s && _sbVer.c[k] !== undefined && _sbVer.c[k] !== s.version){ stale++; try{ _ctrUnsentMark(c, false); }catch(_){} _sbLogRejected('센터', c); continue; }   // 다른 기기에서 먼저 바뀜 → 서버 내용을 따름
+   try{ await _sbSaveCenterRow(c); saved++; try{ _ctrUnsentMark(c, false); }catch(_){} }catch(e){ if(_sbIsStale(e)){ stale++; try{ _ctrUnsentMark(c, false); }catch(_){} _sbLogRejected('센터', c); } else throw e; }
   }
   if(stale) _sbStaleNotice('centers');
   return { ok:true, message:'센터 ' + saved + '곳 저장' + (stale ? ', ' + stale + '곳은 다른 기기에서 먼저 바뀌어 건너뜀' : ''), saved, stale, skipped };
  },
  async syncTeachers(b){
+  try{ _sbAdoptVersions('t'); }catch(_){}
   const [srv, acc] = await Promise.all([_sbAll('teachers?select=name,data,version,deleted_at'), _sbAll('teacher_accounts?select=teacher_name,account')]);
   const m = new Map(srv.map(r=>[r.name, r])), am = new Map(acc.map(a=>[a.teacher_name, a.account]));
   const allowAdd = b.allowAdd === true || b.allowAdd === 'true';
@@ -21665,7 +21719,7 @@ const _SB_POST = {
    if(s && s.deleted_at && !allowAdd) continue;
    const data = Object.assign({}, t); delete data.account;
    if(s && _sbSame(s.data, data) && String(am.get(t.name)||'') === String(t.account||'')) continue;
-   if(s && _sbVer.t[t.name] !== undefined && _sbVer.t[t.name] !== s.version){ stale++; continue; }
+   if(s && _sbVer.t[t.name] !== undefined && _sbVer.t[t.name] !== s.version){ stale++; _sbLogRejected('강사', t); continue; }
    try{ await _sbSaveTeacherRow(t, allowAdd); saved++; }catch(e){ if(_sbIsStale(e)) stale++; else throw e; }
   }
   if(stale) _sbStaleNotice('teachers');
@@ -22663,9 +22717,9 @@ function _goPlan(){
   ov.innerHTML='<div style="height:48px;flex-shrink:0;background:#fff;border-bottom:1px solid #E3E1D8;display:flex;align-items:center;justify-content:space-between;padding:0 14px;">'
    +'<span style="font-size:14px;font-weight:800;color:#12603E;display:flex;align-items:center;gap:7px;">🗓️ 계획서</span>'
    +'<button onclick="_closePlan()" aria-label="닫기" style="border:0;background:#f0f0eb;border-radius:9px;width:36px;height:36px;font-size:16px;cursor:pointer;color:#555;">✕</button></div>'
-   +'<iframe id="planAppFrame" src="recreation-plan.html?v=19.45&t='+Date.now()+'" style="flex:1;width:100%;border:0;display:block;" allow="fullscreen"></iframe>';
+   +'<iframe id="planAppFrame" src="recreation-plan.html?v=19.46&t='+Date.now()+'" style="flex:1;width:100%;border:0;display:block;" allow="fullscreen"></iframe>';
   document.body.appendChild(ov);
- } else { ov.style.display='flex'; const _pu='recreation-plan.html?v=19.45&t='+Date.now(); try{ const f=document.getElementById('planAppFrame'); if(f&&f.contentWindow){ f.contentWindow.location.replace(_pu); } else if(f){ f.src=_pu; } }catch(_){ try{ document.getElementById('planAppFrame').src=_pu; }catch(__){} } }
+ } else { ov.style.display='flex'; const _pu='recreation-plan.html?v=19.46&t='+Date.now(); try{ const f=document.getElementById('planAppFrame'); if(f&&f.contentWindow){ f.contentWindow.location.replace(_pu); } else if(f){ f.src=_pu; } }catch(_){ try{ document.getElementById('planAppFrame').src=_pu; }catch(__){} } }
  try{ document.body.style.overflow='hidden'; }catch(_){}
 }
 function _closePlan(){ const ov=document.getElementById('planAppOverlay'); if(ov) ov.style.display='none'; try{ document.body.style.overflow=''; }catch(_){} }
