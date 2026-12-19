@@ -9139,6 +9139,16 @@ window.addEventListener('beforeunload', function(){
  _pendingSaveData = null;
  if(_adminAutoSaveTimer){ clearTimeout(_adminAutoSaveTimer); _adminAutoSaveTimer = null; }
  try{
+  // v19.49: Supabase 모드면 Supabase로(전엔 여기만 구글 서버로 바로 보내서, 전환 뒤엔 '옛 앱'으로 막혀 마지막 수정이 사라졌을 수 있음)
+  //  ※ 창이 닫히는 순간이라 끝까지 확인은 못 함(최선 시도). 64KB 넘는 큰 정산은 브라우저가 못 보낼 수 있음 → 평소 자동 저장이 본 저장
+  if(typeof _sbMode === 'function' && _sbMode()){
+   const ses = _sbGetSession(); if(!ses || !ses.access_token) return;
+   let d = data; if(typeof d === 'string'){ try{ d = JSON.parse(d); }catch(_){} }
+   fetch(SB_URL + '/rest/v1/rpc/save_monthly_settlement', { method:'POST', keepalive:true,
+    headers:{ apikey:SB_KEY, Authorization:'Bearer ' + ses.access_token, 'Content-Type':'application/json', 'x-client-info':_RT_CLIENT },
+    body:JSON.stringify({ p_ym:ym, p_data:d, p_saved_at:'', p_force:false }) });
+   return;
+  }
   const gasUrl = typeof GAS_URL !== 'undefined' ? GAS_URL : null;
   if(!gasUrl) return;
   fetch(gasUrl, {
@@ -20854,7 +20864,16 @@ function switchLoginTab(tab){
 async function _waitTeacherList(name){
  try{
   if(DB.teachers.some(t=>t.name===name)) return;
-  if(!window._freshT || window._freshTOk) return;
+  if(!window._freshT || window._freshTOk){
+   // v19.49: 이 기기 명단에 없으면 서버 명단을 한 번 더 확인(방금 가입 승인된 강사 등)
+   try{ showLoader('강사 명단 확인 중...', '', 15000); }catch(_){}
+   try{
+    const r = await gasGet({action:'getTeachers', teacher:'', isAdmin:'false'}, 15000);
+    const hit = r && r.ok && Array.isArray(r.data) && r.data.find(t=>t && t.name===name);
+    if(hit && !DB.teachers.some(t=>t.name===name)){ DB.teachers.push(Object.assign({}, hit)); try{ localStorage.setItem(LS_T_SHEETS, JSON.stringify(DB.teachers)); }catch(_){} }
+   }catch(_){}
+   return;
+  }
   try{ showLoader('강사 명단 불러오는 중...', '처음 쓰는 기기는 잠시 걸릴 수 있어요', 20000); }catch(_){}
   await Promise.race([ window._freshT.catch(()=>{}), new Promise(r=>setTimeout(r,15000)) ]);
  }catch(_){}
@@ -21187,7 +21206,7 @@ function approveSignupRequest(name){
  showConfirm({icon:'✅',title:'가입 승인',desc:`<b>${esc(name)}</b> 강사의 가입을 승인할까요?<br><small style="color:var(--text3)">강사 명단에 추가되고 로그인할 수 있게 됩니다.</small>`,okText:'승인',okStyle:'primary',onOk:()=>{
   showBusyToast(`${name} 승인 처리 중…`);   // v16.28
   gasPost({action:'approveSignup', name})
-   .then(r=>{ if(r&&r.ok){ showToast(`✅ ${name} 승인 완료`); try{ _syncDBOnTabSwitch('teachers', ()=>{}); }catch(e){} renderSignupsView(); } else showToast(`승인 실패 — ${(r&&r.message)||'서버가 요청을 처리하지 못했어요'}`); })
+   .then(r=>{ if(r&&r.ok){ showToast(`✅ ${name} 승인 완료`); try{ _tabSyncAt['teachers']=0; _syncDBOnTabSwitch('teachers', ()=>{ try{ if(STATE.view==='teachers'){ renderTeacherStats(); renderTeacherMgr(); } }catch(_){} }); }catch(e){} renderSignupsView(); } /* v19.49: 방금 받은 목록이라도 다시(새 강사 바로 보이게) */ else showToast(`승인 실패 — ${(r&&r.message)||'서버가 요청을 처리하지 못했어요'}`); })
    .catch(()=>showToast('승인 실패 — 서버에 연결하지 못했어요'));
  }});
 }
