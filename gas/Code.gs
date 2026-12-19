@@ -120,13 +120,26 @@ var _GUARDED_WRITES = {
 };
 function _verNum_(v) { var m = String(v || '').match(/(\d+)\.(\d+)/); return m ? (+m[1]) * 1000 + (+m[2]) : 0; }
 function _minWriteVer_() { try { var p = props_().getProperty('MIN_WRITE_VER'); if (p) return p; } catch (e) {} return MIN_WRITE_VER; }
+/* v19.47: Supabase 정식 전환 — 스크립트 속성 SB_CUTOVER_VER(예: v19.47)를 넣으면
+ *  그보다 옛 앱이 시트에 저장하는 모든 요청을 막는다(그 내용은 Supabase에 안 들어가 사라지므로).
+ *  새 앱은 Supabase에 저장하고, ?backend=gas 비상 모드의 새 앱만 시트에 쓸 수 있다.
+ *  되돌릴 때는 SB_CUTOVER_VER 를 지우면 예전 규칙(MIN_WRITE_VER)만 남는다.
+ *  수업일지(saveJournalRecord 등)는 계획서 도구가 계속 시트를 쓰므로 막지 않음. 로그인(loginCheck)도 막지 않음. */
+var _CUTOVER_WRITES = {
+  submitRecord: 1, uploadReceipt: 1, saveTiDraft: 1, setTeacherFlag: 1, removeCenterTomb: 1,
+  submitScheduleRequest: 1, resolveScheduleRequest: 1, signupRequest: 1, signupAccount: 1,
+  approveSignup: 1, rejectSignup: 1, addDepositLogs: 1, recruitApply: 1, recruitCancel: 1
+};
+function _cutoverVer_() { try { return props_().getProperty('SB_CUTOVER_VER') || ''; } catch (e) { return ''; } }
 function _oldAppBlocked_(action, body) {
-  if (!_GUARDED_WRITES[action]) return null;
-  if (action === 'saveSystemSettings') {   // 강사가 '스케줄 확인 완료'를 남기는 칸(본인 것만)은 막지 않음
+  var cut = _cutoverVer_();
+  if (!_GUARDED_WRITES[action] && !(cut && _CUTOVER_WRITES[action])) return null;
+  if (action === 'saveSystemSettings' && !cut) {   // 강사가 '스케줄 확인 완료'를 남기는 칸(본인 것만)은 막지 않음
     var ks = Object.keys((body && body.settings) || {});
     if (ks.length && ks.every(function (k) { return k.indexOf('schedDone|') === 0 || k.indexOf('eduDone|') === 0; })) return null;   // v19.26: 수료증 제출 기록(본인 것만)도
   }
   var min = _minWriteVer_();
+  if (cut && _verNum_(cut) > _verNum_(min)) min = cut;
   if (_verNum_(body && body.appVer) >= _verNum_(min)) return null;
   try { _logOldApp_(action, body); } catch (e) {}
   return { ok: false, oldApp: true, minVer: min,
