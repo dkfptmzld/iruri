@@ -20878,13 +20878,15 @@ async function doLogin(){
 
  const newHash = await sha256(pw);   // SHA-256 (신규)
  const oldHash = simpleHash(pw);     // legacy (기존)
- try{ _sbSignIn(name, newHash); }catch(_){}   // v19.09: 새 서버(Supabase)에도 같은 비밀번호로 조용히 로그인(비교용, 실패해도 무관)
+ const _sbIn = (()=>{ try{ return _sbSignIn(name, newHash); }catch(_){ return Promise.resolve(false); } })();   // v19.49: Supabase 로그인 — 정식 모드에선 끝날 때까지 기다린 뒤 화면을 연다
+ // (v19.09: 새 서버(Supabase)에도 같은 비밀번호로 조용히 로그인(비교용, 실패해도 무관)
  const accounts = getTeacherAccounts();
 
  // ── 즉시 로그인: localStorage에 계정이 있으면 GAS 대기 없이 바로 진입 ──
- if(accounts[name] && (accounts[name]===newHash || accounts[name]===oldHash)){
+ if(accounts[name] && (accounts[name]===newHash || accounts[name]===oldHash) && (!_sbMode() || await _sbIn)){   // v19.49: Supabase 모드면 서버 로그인까지 성공해야 바로 진입
   // SHA-256으로 자동 업그레이드
   if(accounts[name]===oldHash){ accounts[name]=newHash; localStorage.setItem(TEACHER_ACCOUNTS_KEY, JSON.stringify(accounts)); }
+  if(_sbMode()) await _sbAfterLogin();   // v19.49
   loginSuccess(name);
   // 백그라운드: GAS 동기화
   gasPost({ action:'loginCheck', teacher:name, hashedPw:newHash, legacyPw:oldHash })
@@ -20902,7 +20904,8 @@ async function doLogin(){
  showLoader('로그인 확인 중...', '처음 로그인 시 잠시 기다려주세요', 50000);
 
  gasPost({ action:'loginCheck', teacher:name, hashedPw:newHash, legacyPw:oldHash })
-  .then(r=>{
+  .then(async r=>{
+   if(r.ok && _sbMode()) await _sbAfterLogin();   // v19.49: 로그인 뒤 강사 목록을 전체 정보로(로그인 전엔 이름·지역만 받음)
    hideLoader();
    if(r.ok){
     // GAS 로그인 성공 → localStorage에 SHA-256으로 캐시 저장
@@ -20926,6 +20929,17 @@ async function doLogin(){
   });
 }
 
+/* v19.49: Supabase 로그인 직후 — 로그인 전에 받은 강사 목록은 이름·지역뿐(개인정보 보호)이라
+ *  강사료 등 전체 정보로 다시 받아 둔다(안 그러면 수업기록표에서 강사료 계산하다 멈춤) */
+async function _sbAfterLogin(){
+ try{
+  if(!(await _sbToken())) return;
+  // 강사·센터를 서버 최신으로(이 기기에서 고치고 아직 못 올린 것은 지키는 기존 합치기 함수 사용)
+  await Promise.allSettled([_tPullBeforePush(), _ctrPullBeforePush()]);
+  try{ _refillSettleFees(); }catch(_){}
+  try{ _tabSyncAt['teachers'] = Date.now(); _tabSyncAt['centers'] = Date.now(); }catch(_){}
+ }catch(_){}
+}
 function loginSuccess(name){
  document.getElementById('login-err').style.display='none';
  document.getElementById('loginScreen').style.display='none';
@@ -21250,7 +21264,7 @@ function _sbRelogin(){
   location.reload();   // 못 올린 수정은 기기에 남아 있다가 다시 로그인하면 올라감
  }, 2600);
 }
-window.addEventListener('load', ()=>setTimeout(async ()=>{ try{ if(_sbMode() && _sbRealUser() && !(await _sbToken())) _sbRelogin(); }catch(_){} }, 1500));
+window.addEventListener('load', ()=>setTimeout(async ()=>{ try{ if(_sbMode() && _sbRealUser()){ if(!(await _sbToken())) _sbRelogin(); else if(!(DB.teachers||[]).some(t=>t && t.feeType) || !(DB.centers||[]).length) _sbAfterLogin(); } }catch(_){} }, 1500));   // v19.49: 강사 목록이 이름·지역뿐이거나 센터가 비었으면 다시
 async function _sbToken(){
  const s = _sbGetSession(); if(!s || !s.access_token) return null;
  const me = _sbRealUser();   // v19.47: 관리자가 강사 대신 입력 중이어도 로그인한 본인 기준
@@ -25913,7 +25927,7 @@ function tiUpdateSettleSummary(teacher){
  });
 
  const feePct = dbT.feeType==='pct' ? dbT.feeVal/100 : null;
- const feePctDisp = dbT.feeType==='pct' ? `${dbT.feeVal}%` : `${dbT.feeVal.toLocaleString()}원/회`;
+ const feePctDisp = dbT.feeType==='pct' ? `${dbT.feeVal}%` : `${(Number(dbT.feeVal)||0).toLocaleString()}원/회`;   // v19.49: 강사료 정보가 아직 없어도 멈추지 않게
 
  let pretax, finalPay;
  if(dbT.feeType==='pct'){
