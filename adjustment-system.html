@@ -13,7 +13,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/iruri/icon-192.png">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://dkfptmzld.github.io/iruri/adjustment-system.html">
-<meta property="og:title" content="수업기록표 정산 시스템 v19.47">
+<meta property="og:title" content="수업기록표 정산 시스템 v19.48">
 <meta property="og:description" content="이루리 실버 아카데미 수업기록표 정산 시스템">
 <meta property="og:image" content="https://dkfptmzld.github.io/iruri/og-image.png">
 <meta property="og:image:type" content="image/png">
@@ -22,12 +22,12 @@
 <meta property="og:site_name" content="이루리 실버 아카데미">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="수업기록표 정산 시스템 v19.47">
+<meta name="twitter:title" content="수업기록표 정산 시스템 v19.48">
 <meta name="twitter:description" content="이루리 실버 아카데미 수업기록표 정산 시스템">
 <meta name="twitter:image" content="https://dkfptmzld.github.io/iruri/og-image.png">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>수업기록표 정산 시스템 v19.47</title>
+<title>수업기록표 정산 시스템 v19.48</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
@@ -5146,7 +5146,7 @@ const DEFAULT_CENTERS = [];    // v19.39: 실제 센터 목록은 서버에서 �
  * - 정산 계산 3곳(tiUpdateSettleSummary/submitTiData/엑셀): name+region 매칭
  * - 기존 저장 데이터(region 없음)는 이름만으로 fallback → 호환성 유지
  */
-const SYSTEM_VERSION='v19.47';
+const SYSTEM_VERSION='v19.48';
 const BLOCK_MOBILE_ADMIN = false; // 모바일 관리자 모드 차단 (해제: false로 변경)
 const LS_T='settle_t_v4', LS_C='settle_c_v6', LS_CF='settle_cf_v2';
 /**
@@ -21264,8 +21264,32 @@ async function _sbToken(){
  }
  return _sbRefreshing;
 }
+/* v19.48: 옛 서비스 워커(sw.js iruri-v23 이하)는 Supabase 응답을 캐시에 넣고 다음부터 그 옛 응답을 돌려줬음
+ *  → 다른 기기의 새 수정이 안 보이고, 옛 판 번호로 저장하다 거절되거나, 옛 센터 메모로 서버를 덮었음.
+ *  Supabase를 쓰는 기기는 시작할 때 서비스 워커가 새 것인지 묻고, 옛 것이면 등록 해제 + 캐시 삭제 + 한 번 새로고침.
+ *  Supabase 읽기는 이 확인이 끝난 뒤에 보냄. */
+async function _swCheck(){
+ try{
+  if(!_sbMode() || !('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return true;
+  const v = await new Promise(res=>{
+   const ch = new MessageChannel(); const t = setTimeout(()=>res(''), 1500);
+   ch.port1.onmessage = e=>{ clearTimeout(t); res((e.data && e.data.swVer) || ''); };
+   try{ navigator.serviceWorker.controller.postMessage('iruri-sw-ver', [ch.port2]); }catch(_){ clearTimeout(t); res(''); }
+  });
+  if((parseInt(String(v).replace(/\D/g, ''), 10) || 0) >= 24) return true;
+  if(sessionStorage.getItem('iruri_sw_reset')) return true;   // 한 번만(다시 새로고침해도 옛 워커면 그냥 진행)
+  sessionStorage.setItem('iruri_sw_reset', '1');
+  const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r=>r.unregister()));
+  const ks = await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k)));
+  location.reload();
+  await new Promise(()=>{});   // 새로고침 중 — 읽기를 보내지 않음
+ }catch(_){ return true; }
+}
+function _swReady(){ if(!window.__iruriSwOk) window.__iruriSwOk = _swCheck(); return window.__iruriSwOk; }   // 함수로 둠 — 어디서 먼저 불려도 한 번만 확인
+_swReady();
 const _RT_CLIENT = 'iruri-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);   // v19.44: 이 화면(탭) 표시 — 실시간 신호가 '내가 저장한 것'인지 알아보는 데 씀
 async function _sbRest(path, opt){
+ await _swReady();   // v19.48: 옛 서비스 워커 정리가 끝난 뒤에
  const t = await _sbToken(); if(!t){ _sbRelogin(); throw new Error('no-session'); }
  const o = Object.assign({}, opt || {});
  o.headers = Object.assign({ apikey:SB_KEY, Authorization:'Bearer ' + t, 'x-client-info':_RT_CLIENT }, (opt && opt.headers) || {});
@@ -21488,7 +21512,7 @@ async function _sbShadowCompare(action, p, gasRes){
  }catch(_){}
 })();
 /* v19.47: 정식 전환 — 기본이 Supabase. ?backend=gas 로 켠 기기만 GAS(비상용·확인용) */
-function _sbDefault(){ return false; }   // v19.47: 아직 시험 기간(false). 정식 전환 버전(v19.48)에서 true 로   // 함수로 둠 — 스크립트 어디서 먼저 불려도 값이 같게(const 는 선언 전에 쓰면 오류)
+function _sbDefault(){ return false; }   // 아직 시험 기간(false). 정식 전환 버전(v19.49)에서 true 로 — 함수로 둠(어디서 먼저 불려도 값이 같게)
 function _sbBackendPref(){ try{ return localStorage.getItem('iruri_backend') || ''; }catch(_){ return ''; } }
 function _sbMode(){ const v = _sbBackendPref(); return _sbDefault() ? v !== 'gas' : v === 'sb'; }
 function _sbIsTest(){ return !_sbDefault() && _sbBackendPref() === 'sb'; }   // 전환 전 시험 모드였는지
@@ -21496,6 +21520,7 @@ const _sbVer = { t:{}, c:{} };   // 마지막으로 받은 버전(강사 이름 
 const _sbCK = (n, r) => String(n) + '|' + String(r || '');
 function _sbUid(){ try{ const s = _sbGetSession(); return s ? JSON.parse(atob(s.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub : ''; }catch(_){ return ''; } }
 async function _sbAnon(path, opt){   // 로그인 전(공개 함수만)
+ await _swReady();   // v19.48
  const o = Object.assign({}, opt || {}); o.headers = Object.assign({ apikey:SB_KEY }, (opt && opt.headers) || {});
  const r = await fetch(SB_URL + '/rest/v1/' + path, o);
  const txt = await r.text();
@@ -22758,9 +22783,9 @@ function _goPlan(){
   ov.innerHTML='<div style="height:48px;flex-shrink:0;background:#fff;border-bottom:1px solid #E3E1D8;display:flex;align-items:center;justify-content:space-between;padding:0 14px;">'
    +'<span style="font-size:14px;font-weight:800;color:#12603E;display:flex;align-items:center;gap:7px;">🗓️ 계획서</span>'
    +'<button onclick="_closePlan()" aria-label="닫기" style="border:0;background:#f0f0eb;border-radius:9px;width:36px;height:36px;font-size:16px;cursor:pointer;color:#555;">✕</button></div>'
-   +'<iframe id="planAppFrame" src="recreation-plan.html?v=19.47&t='+Date.now()+'" style="flex:1;width:100%;border:0;display:block;" allow="fullscreen"></iframe>';
+   +'<iframe id="planAppFrame" src="recreation-plan.html?v=19.48&t='+Date.now()+'" style="flex:1;width:100%;border:0;display:block;" allow="fullscreen"></iframe>';
   document.body.appendChild(ov);
- } else { ov.style.display='flex'; const _pu='recreation-plan.html?v=19.47&t='+Date.now(); try{ const f=document.getElementById('planAppFrame'); if(f&&f.contentWindow){ f.contentWindow.location.replace(_pu); } else if(f){ f.src=_pu; } }catch(_){ try{ document.getElementById('planAppFrame').src=_pu; }catch(__){} } }
+ } else { ov.style.display='flex'; const _pu='recreation-plan.html?v=19.48&t='+Date.now(); try{ const f=document.getElementById('planAppFrame'); if(f&&f.contentWindow){ f.contentWindow.location.replace(_pu); } else if(f){ f.src=_pu; } }catch(_){ try{ document.getElementById('planAppFrame').src=_pu; }catch(__){} } }
  try{ document.body.style.overflow='hidden'; }catch(_){}
 }
 function _closePlan(){ const ov=document.getElementById('planAppOverlay'); if(ov) ov.style.display='none'; try{ document.body.style.overflow=''; }catch(_){} }
@@ -31548,7 +31573,7 @@ window.addEventListener('load', function(){
 /* ═══ PWA v11.30: Service Worker 등록 ═══ */
 if('serviceWorker' in navigator){
   window.addEventListener('load', function(){
-    navigator.serviceWorker.register('/iruri/sw.js', {scope:'/iruri/'})
+    navigator.serviceWorker.register('/iruri/sw.js', {scope:'/iruri/', updateViaCache:'none'})   // v19.48: sw.js 는 늘 새로 확인
       .then(reg=>{
         reg.addEventListener('updatefound', ()=>{
           const nw = reg.installing;
