@@ -541,3 +541,107 @@ function restoreSupabaseFromBackup() {
   });
   Logger.log('✅ 복구 끝 — ' + names.join(', ') + ' (백업 시각 ' + b.backedUpAt + ')');
 }
+
+/* ══════════ v19.47: 전환 이후 변경분 뽑기 (GAS로 되돌릴 때 쓰는 목록) ══════════
+ *  정식 전환 뒤 Supabase에만 들어간 내용을 새 스프레드시트 한 개로 모은다(원본 시트는 건드리지 않음).
+ *  되돌린 뒤 이 목록을 보고 시트에 다시 넣거나, 앱(GAS 모드)에서 다시 저장한다.
+ *  사용법: 아래 EXPORT_SINCE 에 전환 시각(한국 시간)을 적고 exportChangesSinceCutover 실행
+ *          → 이루리_Supabase백업 폴더에 '전환 이후 변경분_…' 파일이 생김(실행 기록에 링크)
+ *  ※ 비밀번호 해시·계좌번호는 뽑지 않음(이름만 남김) */
+var EXPORT_SINCE = '';   // 예: '2026-12-19 15:00'
+
+function sbFetchWhere_(table, select, filter, order) {
+  var rows = [], from = 0, step = SB_BIG_TABLES[table] ? 25 : 500;
+  while (true) {
+    var q = '/rest/v1/' + table + '?select=' + encodeURIComponent(select) + (filter ? '&' + filter : '') +
+            (order ? '&order=' + encodeURIComponent(order) : '') + '&offset=' + from + '&limit=' + step;
+    var part = sbJson_('get', q) || [];
+    for (var i = 0; i < part.length; i++) rows.push(part[i]);
+    if (part.length < step) break;
+    from += step;
+  }
+  return rows;
+}
+function sbKst_(v) {
+  if (!v) return '';
+  var d = new Date(v); if (isNaN(d.getTime())) return String(v);
+  return Utilities.formatDate(d, 'Asia/Seoul', 'yyyy-MM-dd HH:mm:ss');
+}
+function sbCell_(v) {   // 시트 칸 한도(5만 자) 안으로
+  if (v === null || v === undefined) return '';
+  var s = (typeof v === 'object') ? JSON.stringify(v) : String(v);
+  return s.length > 45000 ? s.slice(0, 45000) + ' …(잘림)' : s;
+}
+function exportChangesSinceCutover() {
+  var m = String(EXPORT_SINCE || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})$/);
+  if (!m) throw new Error("EXPORT_SINCE 에 전환 시각을 '2026-12-19 15:00' 처럼 적어 주세요");
+  var since = new Date(m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5] + ':00+09:00').toISOString();
+  var gt = function (col) { return col + '=gt.' + encodeURIComponent(since); };
+  var orGt = function (a, b) { return 'or=' + encodeURIComponent('(' + a + '.gt.' + since + ',' + b + '.gt.' + since + ')'); };
+
+  var tabs = [
+    { name: '강사·센터·설정 변경', head: ['시각', '종류', '이름(키)', '동작', '누가', '바뀐 뒤 내용'],
+      rows: sbFetchWhere_('change_log', 'at,table_name,row_key,action,actor,new_data', gt('at'), 'at').map(function (r) {
+        var t = { teachers: '강사', centers: '센터', settings: '설정' }[r.table_name] || r.table_name;
+        return [sbKst_(r.at), t, r.row_key, r.action, r.actor || '', sbCell_(r.new_data)];
+      }) },
+    { name: '수업기록 제출', head: ['제출 시각', '강사', '달', '관리자 대신', '확정', '확정 시각', '내용'],
+      rows: sbFetchWhere_('submissions', 'teacher_name,year_month,submitted_at,submitted_at_text,by_admin,is_finalized,finalized_at_text,data', orGt('submitted_at', 'created_at'), 'submitted_at').map(function (r) {
+        return [r.submitted_at_text || sbKst_(r.submitted_at), r.teacher_name, r.year_month, r.by_admin ? 'O' : '', r.is_finalized ? 'O' : '', r.finalized_at_text || '', sbCell_(r.data)];
+      }) },
+    { name: '영수증', head: ['올린 시각', '강사', '달', '파일 이름', 'Supabase 위치', 'Drive 링크'],
+      rows: sbFetchWhere_('receipts', 'uploaded_at,teacher_name,year_month,file_name,storage_path,drive_url', gt('uploaded_at'), 'uploaded_at').map(function (r) {
+        return [sbKst_(r.uploaded_at), r.teacher_name, r.year_month, r.file_name, r.storage_path || '', r.drive_url || ''];
+      }) },
+    { name: '임시저장', head: ['저장 시각', '강사', '내용'],
+      rows: sbFetchWhere_('drafts', 'updated_at,teacher_name,data', gt('updated_at'), 'updated_at').map(function (r) {
+        return [sbKst_(r.updated_at), r.teacher_name, sbCell_(r.data)];
+      }) },
+    { name: '월 정산 저장', head: ['저장 시각', '달', '누가', '안내'],
+      rows: sbFetchWhere_('monthly_settlements', 'updated_at,year_month,updated_by,saved_at_text', gt('updated_at'), 'updated_at').map(function (r) {
+        return [r.saved_at_text || sbKst_(r.updated_at), r.year_month, r.updated_by || '', '정산 내용이 커서 여기엔 없음 — 앱에서 그 달 정산을 열어 다시 저장'];
+      }) },
+    { name: '스케줄 요청', head: ['요청 시각', '강사', '지역', '상태', '처리 시각', '메시지', '바꿀 내용'],
+      rows: sbFetchWhere_('schedule_requests', 'requested_at,teacher_name,region,status,resolved_at,message,changes', orGt('requested_at', 'resolved_at'), 'requested_at').map(function (r) {
+        return [sbKst_(r.requested_at), r.teacher_name, r.region || '', r.status || '', sbKst_(r.resolved_at), r.message || '', sbCell_(r.changes)];
+      }) },
+    { name: '가입 신청', head: ['신청 시각', '이름', '지역', '상태'],
+      rows: sbFetchWhere_('signup_requests', 'requested_at,name,region,status', gt('requested_at'), 'requested_at').map(function (r) {
+        return [sbKst_(r.requested_at), r.name, r.region || '', r.status || ''];
+      }) },
+    { name: '면접 신청', head: ['신청 시각', '면접 날짜', '시간', '이름', '연락처', '상태'],
+      rows: sbFetchWhere_('recruit_applications', 'applied_at,interview_date,slot,name,phone,status', gt('applied_at'), 'applied_at').map(function (r) {
+        return [sbKst_(r.applied_at), r.interview_date, r.slot, r.name, r.phone || '', r.status || ''];
+      }) },
+    { name: '계좌매칭 기록', head: ['시각', '내용'],
+      rows: sbFetchWhere_('deposit_logs', 'at,data', gt('at'), 'at').map(function (r) {
+        var d = r.data || {};
+        return [sbKst_(r.at), [d.kind, d.title, d.by].filter(function (x) { return x; }).join(' · ')];
+      }) },
+    { name: '계좌번호 바뀐 강사', head: ['바뀐 시각', '강사', '안내'],
+      rows: sbFetchWhere_('teacher_accounts', 'updated_at,teacher_name', gt('updated_at'), 'updated_at').map(function (r) {
+        return [sbKst_(r.updated_at), r.teacher_name, '계좌번호는 여기 안 적음 — 앱에서 확인'];
+      }) }
+  ];
+
+  var title = '전환 이후 변경분_' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyyMMdd_HHmm');
+  var ss = SpreadsheetApp.create(title);
+  var first = ss.getSheets()[0]; first.setName('요약');
+  var summary = [['전환 시각(이후 변경만)', EXPORT_SINCE], ['뽑은 시각', sbKst_(new Date())], ['', '']];
+  tabs.forEach(function (t) {
+    summary.push([t.name, t.rows.length + '건']);
+    if (!t.rows.length) return;
+    var sh = ss.insertSheet(t.name);
+    var data = [t.head].concat(t.rows);
+    sh.getRange(1, 1, data.length, t.head.length).setValues(data);
+    sh.getRange(1, 1, 1, t.head.length).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  });
+  first.getRange(1, 1, summary.length, 2).setValues(summary);
+  var file = DriveApp.getFileById(ss.getId());
+  file.moveTo(sbBackupRoot_());
+  sbLog_('export_since', { since: EXPORT_SINCE, counts: tabs.map(function (t) { return t.name + ':' + t.rows.length; }) });
+  Logger.log('✅ ' + title + ' — ' + ss.getUrl());
+  Logger.log(summary.map(function (r) { return r.join(' '); }).join('\n'));
+  return ss.getUrl();
+}
