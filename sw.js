@@ -3,7 +3,7 @@
    전략: 네트워크 우선 (항상 최신 버전)
    + Firebase Cloud Messaging 푸시 알림 지원
 ═══════════════════════════════════════════ */
-const CACHE_NAME = 'iruri-v23';
+const CACHE_NAME = 'iruri-v24';   // v19.48: 옛 캐시(Supabase 응답이 섞인 것) 지우려고 올림
 const STATIC_ASSETS = [
   '/iruri/icon-192.png',
   '/iruri/icon-512.png',
@@ -27,11 +27,20 @@ self.addEventListener('activate', e => {
   );
 });
 
+// v19.48: 앱이 '이 서비스 워커가 새 것인지' 물어보면 캐시 이름으로 답함(옛 워커는 답이 없음 → 앱이 정리 후 새로고침)
+self.addEventListener('message', e => {
+  if (e.data === 'iruri-sw-ver' && e.ports && e.ports[0]) e.ports[0].postMessage({ swVer: CACHE_NAME });
+});
+
 self.addEventListener('fetch', e => {
   const url = e.request.url;
   if (!url.startsWith('http://') && !url.startsWith('https://')) return;
   if (url.includes('script.google.com')) return;
   if (e.request.method !== 'GET') return;
+  // v19.48: 서버(데이터) 요청은 절대 캐시하지 않음 — Supabase 응답을 캐시에서 돌려줘서 다른 기기의 새 수정이 안 보이고,
+  //  옛 판 번호로 저장하다 거절되거나 옛 메모로 서버를 덮던 문제. 로그인 헤더가 붙은 요청도 전부 그대로 네트워크로.
+  if (url.includes('.supabase.co') || url.includes('/rest/v1/') || url.includes('/auth/v1/') || url.includes('/storage/v1/')) return;
+  if (e.request.headers.get('apikey') || e.request.headers.get('authorization')) return;
   // 업데이트 확인용 version.json 은 항상 네트워크에서(캐시 금지) — 새 버전 감지
   if (url.includes('version.json')) {
     e.respondWith(fetch(e.request, { cache: 'no-store' }).catch(() => caches.match(e.request)));
