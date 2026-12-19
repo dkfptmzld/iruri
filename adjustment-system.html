@@ -20934,6 +20934,10 @@ async function doLogin(){
    } else if(r.message==='가입되지 않은 계정'){
     err.textContent='가입되지 않은 계정입니다. 회원가입 탭에서 가입해주세요.';
     err.style.display='block';
+   } else if(r && r.message && !/비밀번호/.test(String(r.message))){
+    // v19.49: 서버에 닿지 못한 경우(인터넷 끊김·서버 오류)까지 '비밀번호가 틀렸습니다'로 보이던 것
+    err.textContent='서버 연결 실패. 인터넷 연결을 확인하고 잠시 후 다시 시도해주세요.';
+    err.style.display='block';
    } else {
     err.textContent='비밀번호가 틀렸습니다';
     err.style.display='block';
