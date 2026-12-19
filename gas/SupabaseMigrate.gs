@@ -366,9 +366,12 @@ function sbCount_(table, firstPk) {
   if (!m) throw new Error(table + ' 행 수를 알 수 없음: ' + cr);
   return Number(m[1]);
 }
-/* 한 테이블 전부(1000행씩) */
+/* 한 테이블 전부(1000행씩). 한 줄이 큰 표(정산 이전본·월별 정산)는 25행씩
+ *  — 2026-12: settlement_history 가 287행·약 10MB로 커져 1000행 한 번에 받다 서버 시간 초과(57014/521)로
+ *    매일 밤 백업이 실패하던 문제 */
+var SB_BIG_TABLES = { settlement_history: 1, monthly_settlements: 1 };   // 한 줄에 정산 한 달 치(수십 KB)가 통째로 든 표
 function sbFetchTable_(table, pk) {
-  var rows = [], from = 0, step = 1000;
+  var rows = [], from = 0, step = SB_BIG_TABLES[table] ? 25 : 1000;
   var order = pk ? '&order=' + encodeURIComponent(pk) : '';
   while (true) {
     var part = sbJson_('get', '/rest/v1/' + table + '?select=*' + order + '&offset=' + from + '&limit=' + step) || [];
