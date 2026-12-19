@@ -21488,7 +21488,7 @@ async function _sbShadowCompare(action, p, gasRes){
  }catch(_){}
 })();
 /* v19.47: 정식 전환 — 기본이 Supabase. ?backend=gas 로 켠 기기만 GAS(비상용·확인용) */
-function _sbDefault(){ return true; }   // 함수로 둠 — 스크립트 어디서 먼저 불려도 값이 같게(const 는 선언 전에 쓰면 오류)
+function _sbDefault(){ return false; }   // v19.47: 아직 시험 기간(false). 정식 전환 버전(v19.48)에서 true 로   // 함수로 둠 — 스크립트 어디서 먼저 불려도 값이 같게(const 는 선언 전에 쓰면 오류)
 function _sbBackendPref(){ try{ return localStorage.getItem('iruri_backend') || ''; }catch(_){ return ''; } }
 function _sbMode(){ const v = _sbBackendPref(); return _sbDefault() ? v !== 'gas' : v === 'sb'; }
 function _sbIsTest(){ return !_sbDefault() && _sbBackendPref() === 'sb'; }   // 전환 전 시험 모드였는지
