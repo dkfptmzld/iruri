@@ -88,6 +88,29 @@ function check(c, no, n){
   $("f").classList.add("hide");
   if(!C || !no || !n){ setRes("wait","자격증 정보를 입력해 주세요","QR을 찍었는데 이 화면이 보이면 아래에 직접 입력해 주세요"); $("f").classList.remove("hide"); return; }
   setRes("wait","확인 중…","발급대장을 조회하고 있어요");
+  // 2026-12: 서버에 '있다/없다'만 물음(발급 명단 전체를 받지 않음). 서버가 아직 옛 코드면 예전 방식으로
+  askVerify(C.name, norm(no)+norm(n), r=>{
+    if(r && r.ok && typeof r.found === "boolean"){ showResult(C, no, n, r.found); return; }
+    checkOld(C, no, n);
+  });
+}
+function askVerify(course, key, cb){
+  const name="cv_"+Date.now()+"_"+Math.floor(Math.random()*1e4), s=document.createElement("script"); let done=false;
+  const end=()=>{ window[name]=function(){}; if(s.parentNode) s.parentNode.removeChild(s); };
+  window[name]=res=>{ done=true; end(); cb(res); };
+  s.onerror=()=>{ if(done) return; done=true; end(); cb(null); };
+  s.onload=()=>{ if(done) return; done=true; end(); cb(null); };
+  s.src=GAS_URL+"?action=verify&course="+encodeURIComponent(course)+"&key="+encodeURIComponent(key)+"&callback="+name+"&_="+Date.now();
+  document.body.appendChild(s);
+  setTimeout(()=>{ if(done) return; done=true; end(); cb({ok:false, timeout:true}); }, 30000);
+}
+function showResult(C, no, n, found){
+  $("iCourse").textContent=C.name; $("iNo").textContent=no; $("iName").textContent=mask(n); $("iReg").textContent=C.reg;
+  $("info").classList.remove("hide");
+  if(found) setRes("ok","✅ 정상 발급된 자격증이에요","대한시니어교육협회 발급대장에 기록이 있어요");
+  else { setRes("no","❌ 발급 기록을 찾을 수 없어요","자격명·자격번호·성명을 다시 확인해 주세요"); $("f").classList.remove("hide"); }
+}
+function checkOld(C, no, n){   // 옛 서버용(새 자격증 GAS로 바꾸면 쓰이지 않음 → 그때 지움)
   fetchList(res=>{
     if(!(res && res.ok && Array.isArray(res.list))){ setRes("no","지금은 확인할 수 없어요","잠시 후 다시 열어 주세요"+(res&&res.timeout?" (응답 시간 초과)":"")); return; }
     const want=norm(no)+norm(n);
