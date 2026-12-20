@@ -827,8 +827,9 @@ function monthlyHTML(){
   return out;
 }
 // ── 프로그램 일지 ──
+const JOURNAL_EDU='- 레크레이션 활동을 통해 신체활동 및 협동심을 기른다. 보조 교구를 이용하여 다양한 팀 레크레이션 프로그램 및 개인 레크레이션 활동을 통해 팀 및 개인 역량을 기른다. 매회 프로그램 진행 전 스트레칭을 같이하여 활동 시 부상을 방지한다. 활동 시 낙상 및 부상을 방지하며 안전하게 활동을 진행합니다.';
 function journalHTML(){
-  const edu='- 레크레이션 활동을 통해 신체활동 및 협동심을 기른다. 보조 교구를 이용하여 다양한 팀 레크레이션 프로그램 및 개인 레크레이션 활동을 통해 팀 및 개인 역량을 기른다. 매회 프로그램 진행 전 스트레칭을 같이하여 활동 시 부상을 방지한다. 활동 시 낙상 및 부상을 방지하며 안전하게 활동을 진행합니다.';
+  const edu=JOURNAL_EDU;
   return `<div class="page portrait sec sec-journal" data-s="journal"><div class="jpad">
     <div class="jhead"><span class="logo">${LOGO}</span>
       <div class="wm"><div class="k">IRURI SILVER ACADEMY</div><div class="n">이루리 실버 아카데미</div></div>
@@ -1059,7 +1060,7 @@ function show(s){
   // 소개서·연간·월간 = PDF로만 / 프로그램 일지 = WORD로만 저장
   document.getElementById('pdfBtn').hidden=j;
   document.getElementById('hwpBtn').hidden=!j;
-  const hb=document.getElementById('hanBtn'); if(hb){ hb.hidden=j; hb.innerHTML=`<span>📝</span> ${dn} 한글(HWP)`; }
+  const hb=document.getElementById('hanBtn'); if(hb){ hb.hidden=false; hb.innerHTML=`<span>📝</span> ${dn} 한글(HWP)`; }
   const stage=document.querySelector('.stage');
   const mon=(s==='monthly');
   stage.classList.toggle('mcar', mon);
@@ -1174,13 +1175,20 @@ function _hxBuilder(){
     const first=`<hp:p id="0" paraPrIDRef="${PP({a:'LEFT',ls:100})}" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0">${secPr}<hp:run charPrIDRef="${CP({pt:2})}"><hp:t/></hp:run></hp:p>`;
     return `${HX_XMLH}<hs:sec ${HX_NS}>${first}${body.join('')}</hs:sec>`;
   }
-  function header(secCnt){
+  function header(secCnt,bins){
     let h=HX_HEAD;
+    if(bins&&bins.length) h=h.replace('</hh:styles>','</hh:styles><hh:binDataList itemCnt="'+bins.length+'">'+bins.map((b,i)=>`<hh:binItem id="${i}" Type="Embedding" BinData="${b.id}.${b.ext}" Format="${b.ext}"/>`).join('')+'</hh:binDataList>');
     const ins=(close,items,cntTag)=>{ if(!items.length) return; h=h.replace(close, items.join('')+close); h=h.replace(new RegExp('(<hh:'+cntTag+' itemCnt=")(\\d+)(")'),(m,a,n,c)=>a+(parseInt(n,10)+items.length)+c); };
     ins('</hh:borderFills>',bfX,'borderFills'); ins('</hh:charProperties>',cpX,'charProperties'); ins('</hh:paraProperties>',ppX,'paraProperties');
     return h.replace(/secCnt="\d+"/,'secCnt="'+secCnt+'"');
   }
-  return {BF,CP,PP,P,T,SEC,header};
+  // 그림(글자처럼): binId, w/h mm
+  function PIC(binId,wmm,hmm,p){
+    const w=hxMM(wmm), h=hxMM(hmm), id=tid++;
+    const pic=`<hp:pic id="${id}" zOrder="0" numberingType="PICTURE" textWrap="SQUARE" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" href="" groupLevel="0" instid="${id}" reverse="0"><hp:offset x="0" y="0"/><hp:orgSz width="${w}" height="${h}"/><hp:curSz width="${w}" height="${h}"/><hp:flip horizontal="0" vertical="0"/><hp:rotationInfo angle="0" centerX="${Math.round(w/2)}" centerY="${Math.round(h/2)}" rotateimage="1"/><hp:renderingInfo><hc:transMatrix e1="1" e2="0" e3="0" e4="0" e5="1" e6="0"/><hc:scaMatrix e1="1" e2="0" e3="0" e4="0" e5="1" e6="0"/><hc:rotMatrix e1="1" e2="0" e3="0" e4="0" e5="1" e6="0"/></hp:renderingInfo><hp:imgRect><hc:pt0 x="0" y="0"/><hc:pt1 x="${w}" y="0"/><hc:pt2 x="${w}" y="${h}"/><hc:pt3 x="0" y="${h}"/></hp:imgRect><hp:imgClip left="0" right="${w}" top="0" bottom="${h}"/><hp:inMargin left="0" right="0" top="0" bottom="0"/><hp:imgDim dimwidth="${w}" dimheight="${h}"/><hc:img binaryItemIDRef="${binId}" bright="0" contrast="0" effect="REAL_PIC" alpha="0"/><hp:effects/><hp:sz width="${w}" widthRelTo="ABSOLUTE" height="${h}" heightRelTo="ABSOLUTE" protect="0"/><hp:pos treatAsChar="1" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="COLUMN" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/><hp:outMargin left="0" right="0" top="0" bottom="0"/><hp:shapeComment/></hp:pic>`;
+    return `<hp:p id="${pid++}" paraPrIDRef="${PP(p||{a:'CENTER',ls:100})}" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="${CP({pt:10})}">${pic}<hp:t/></hp:run></hp:p>`;
+  }
+  return {BF,CP,PP,P,T,PIC,SEC,header};
 }
 // ── zip(무압축) ──
 const _hxCrcT=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); t[n]=c>>>0; } return t; })();
@@ -1204,25 +1212,27 @@ function _hxZip(files){   // files=[[이름, 문자열|Uint8Array]] — mimetype
   const ed=new DataView(new ArrayBuffer(22)); ed.setUint32(0,0x06054b50,true); ed.setUint16(8,files.length,true); ed.setUint16(10,files.length,true); ed.setUint32(12,cs,true); ed.setUint32(16,off,true);
   return new Blob([...parts,...cen,new Uint8Array(ed.buffer)],{type:'application/hwp+zip'});
 }
-function _hxPackage(H, secs, title, prvText){
+function _hxPackage(H, secs, title, prvText, bins){
+  bins=bins||[];
   const n=secs.length, now=new Date().toISOString().replace(/\.\d+Z$/,'Z');
   const items=secs.map((_,i)=>`<opf:item id="section${i}" href="Contents/section${i}.xml" media-type="application/xml"/>`).join('');
   const spine=secs.map((_,i)=>`<opf:itemref idref="section${i}" linear="yes"/>`).join('');
-  const hpf=`${HX_XMLH}<opf:package ${HX_NS} version="" unique-identifier="" id=""><opf:metadata><opf:title>${hxE(title)}</opf:title><opf:language>ko</opf:language><opf:meta name="creator" content="text">이루리 실버 아카데미</opf:meta><opf:meta name="subject" content="text"/><opf:meta name="description" content="text"/><opf:meta name="lastsaveby" content="text">이루리 실버 아카데미</opf:meta><opf:meta name="CreatedDate" content="text">${now}</opf:meta><opf:meta name="ModifiedDate" content="text">${now}</opf:meta><opf:meta name="date" content="text"/><opf:meta name="keyword" content="text"/></opf:metadata><opf:manifest><opf:item id="header" href="Contents/header.xml" media-type="application/xml"/>${items}<opf:item id="settings" href="settings.xml" media-type="application/xml"/></opf:manifest><opf:spine><opf:itemref idref="header" linear="yes"/>${spine}</opf:spine></opf:package>`;
+  const hpf=`${HX_XMLH}<opf:package ${HX_NS} version="" unique-identifier="" id=""><opf:metadata><opf:title>${hxE(title)}</opf:title><opf:language>ko</opf:language><opf:meta name="creator" content="text">이루리 실버 아카데미</opf:meta><opf:meta name="subject" content="text"/><opf:meta name="description" content="text"/><opf:meta name="lastsaveby" content="text">이루리 실버 아카데미</opf:meta><opf:meta name="CreatedDate" content="text">${now}</opf:meta><opf:meta name="ModifiedDate" content="text">${now}</opf:meta><opf:meta name="date" content="text"/><opf:meta name="keyword" content="text"/></opf:metadata><opf:manifest><opf:item id="header" href="Contents/header.xml" media-type="application/xml"/>${items}<opf:item id="settings" href="settings.xml" media-type="application/xml"/>${bins.map(b=>`<opf:item id="${b.id}" href="BinData/${b.id}.${b.ext}" media-type="image/${b.ext==='jpg'?'jpeg':b.ext}" isEmbeded="1"/>`).join('')}</opf:manifest><opf:spine><opf:itemref idref="header" linear="yes"/>${spine}</opf:spine></opf:package>`;
   const rdf=`${HX_XMLH}<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about=""><ns0:hasPart xmlns:ns0="http://www.hancom.co.kr/hwpml/2016/meta/pkg#" rdf:resource="Contents/header.xml"/></rdf:Description><rdf:Description rdf:about="Contents/header.xml"><rdf:type rdf:resource="http://www.hancom.co.kr/hwpml/2016/meta/pkg#HeaderFile"/></rdf:Description>`+
     secs.map((_,i)=>`<rdf:Description rdf:about=""><ns0:hasPart xmlns:ns0="http://www.hancom.co.kr/hwpml/2016/meta/pkg#" rdf:resource="Contents/section${i}.xml"/></rdf:Description><rdf:Description rdf:about="Contents/section${i}.xml"><rdf:type rdf:resource="http://www.hancom.co.kr/hwpml/2016/meta/pkg#SectionFile"/></rdf:Description>`).join('')+
     `<rdf:Description rdf:about=""><rdf:type rdf:resource="http://www.hancom.co.kr/hwpml/2016/meta/pkg#Document"/></rdf:Description></rdf:RDF>`;
   const files=[
     ['mimetype','application/hwp+zip'],
     ['version.xml',`${HX_XMLH}<hv:HCFVersion xmlns:hv="http://www.hancom.co.kr/hwpml/2011/version" tagetApplication="WORDPROCESSOR" major="5" minor="1" micro="1" buildNumber="0" os="1" xmlVersion="1.5" application="Hancom Office Hangul" appVersion="13, 0, 0, 1408 WIN32LEWindows_10"/>`],
-    ['Contents/header.xml',H.header(n)],
+    ['Contents/header.xml',H.header(n,bins)],
     ...secs.map((s,i)=>['Contents/section'+i+'.xml',s]),
     ['Preview/PrvText.txt',String(prvText||'').slice(0,1000)],
     ['settings.xml',`${HX_XMLH}<ha:HWPApplicationSetting xmlns:ha="http://www.hancom.co.kr/hwpml/2011/app" xmlns:config="urn:oasis:names:tc:opendocument:xmlns:config:1.0"><ha:CaretPosition listIDRef="0" paraIDRef="0" pos="0"/></ha:HWPApplicationSetting>`],
     ['META-INF/container.rdf',rdf],
     ['Contents/content.hpf',hpf],
     ['META-INF/container.xml',`${HX_XMLH}<ocf:container xmlns:ocf="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:hpf="http://www.hancom.co.kr/schema/2011/hpf"><ocf:rootfiles><ocf:rootfile full-path="Contents/content.hpf" media-type="application/hwpml-package+xml"/><ocf:rootfile full-path="Preview/PrvText.txt" media-type="text/plain"/><ocf:rootfile full-path="META-INF/container.rdf" media-type="application/rdf+xml"/></ocf:rootfiles></ocf:container>`],
-    ['META-INF/manifest.xml',`${HX_XMLH}<odf:manifest xmlns:odf="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"/>`]
+    ['META-INF/manifest.xml',`${HX_XMLH}<odf:manifest xmlns:odf="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"/>`],
+    ...bins.map(b=>['BinData/'+b.id+'.'+b.ext,b.data])
   ];
   return _hxZip(files);
 }
@@ -1324,22 +1334,89 @@ function _hxMonthly(H){
   });
   return H.SEC(b,false);
 }
-function _hxDownload(blob,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
-// which: 'intro'|'annual'|'monthly'|'all' → Blob
-function buildHWPX(which){
-  const H=_hxBuilder(); const secs=[]; const want=which==='all'?['intro','annual','monthly']:[which];
-  want.forEach(w=>{ if(w==='intro') secs.push(_hxIntro(H)); else if(w==='annual') secs.push(_hxAnnual(H)); else if(w==='monthly') secs.push(_hxMonthly(H)); });
-  const title=which==='all'?'도구 레크레이션 계획서':docNameOf(which);
-  return _hxPackage(H,secs,title,PROG.title+'\r\n'+PROG.lead);
+function _hxDownload(blob,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.style.display='none'; document.body.appendChild(a); a.click(); setTimeout(()=>{ a.remove(); URL.revokeObjectURL(a.href); },3000); }
+// 프로그램 일지(한글) — 사진은 화면에 보이는 대로(칸 비율에 맞춰 가운데 자르기) JPEG로 넣음
+function _hxPhotoJpeg(box){
+  return new Promise(res=>{
+    const m=/url\(["']?(.*?)["']?\)$/.exec(box.style.backgroundImage||''); if(!m) return res(null);
+    const img=new Image(); img.onload=()=>{
+      try{
+        const ar=(box.clientHeight||150)/(box.clientWidth||300);
+        let sw=img.naturalWidth, sh=Math.round(sw*ar); if(sh>img.naturalHeight){ sh=img.naturalHeight; sw=Math.round(sh/ar); }
+        const sx=Math.round((img.naturalWidth-sw)/2), sy=Math.round((img.naturalHeight-sh)/2);
+        const W=Math.min(1400,sw), Hh=Math.round(W*ar);
+        const c=document.createElement('canvas'); c.width=W; c.height=Hh;
+        const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,W,Hh); g.drawImage(img,sx,sy,sw,sh,0,0,W,Hh);
+        res({data:_b64ToU8(c.toDataURL('image/jpeg',0.9).split(',')[1]),ar});
+      }catch(e){ res(null); }
+    };
+    img.onerror=()=>res(null); img.src=m[1];
+  });
 }
-function saveHWPX(all){
+async function _hxJournal(H,bins){
+  H._w=180;
+  try{ fillJournalDefaults(); updateJournalAuto(); }catch(e){}
+  const val=id=>{ const e=document.getElementById(id); return e?String(e.value||'').trim():''; };
+  const txt=id=>{ const e=document.getElementById(id); return e?String(e.textContent||'').replace('★초안','').trim():''; };
+  const K=(s)=>({ps:[H.P([[s,{pt:10,b:true,c:HXC.gd}]],{a:'CENTER'})],bf:{all:[0.12,'#9A9C95'],fill:HXC.gb}});
+  const V=(s,o)=>Object.assign({ps:String(s||'').split('\n').map(l=>H.P([[l,{pt:10,c:HXC.ink}]],{a:'JUSTIFY',ls:155})),bf:{all:[0.12,'#9A9C95']},m:[2.5,2.5,1.5,1.5]},o||{});
+  const SH=(s)=>({cs:4,ps:[H.P([[s,{pt:10.5,b:true,c:'#FFFFFF'}]],{a:'CENTER'})],bf:{all:[0.12,'#4D7F66'],fill:HXC.g}});
+  // 진행 과정: '■ 도  입 :' 같은 머리말은 굵게
+  const proc=(document.getElementById('j-proc')||{}).textContent||'';
+  const procPs=proc.split('\n').map(l=>{ const mm=/^(\s*■[^:]*:)(.*)$/.exec(l); return mm?H.P([[mm[1],{pt:10,b:true,c:HXC.gd}],[mm[2],{pt:10,c:HXC.ink}]],{a:'JUSTIFY',ls:160}):H.P([[l,{pt:10,c:HXC.ink}]],{a:'JUSTIFY',ls:160}); });
+  const ev=val('j-eval');
+  const evPs=(ev?ev.split('\n'):['','','','']).map(l=>H.P([[l,{pt:10,c:HXC.ink}]],{a:'JUSTIFY',ls:160}));
+  // 사진 2칸
+  const boxes=[...document.querySelectorAll('.sec-journal .photo')].slice(0,2);
+  const photoCells=[];
+  for(const box of boxes){
+    let ps=[H.P([['',{pt:10}]],{a:'CENTER'})];
+    if(box.classList.contains('has')){
+      const j=await _hxPhotoJpeg(box);
+      if(j){ const id='BIN'+String(bins.length+1).padStart(4,'0'); bins.push({id,ext:'jpg',data:j.data}); const w=82; ps=[H.PIC(id,w,Math.round(w*j.ar*10)/10)]; }
+    }
+    photoCells.push({cs:2,ps,bf:{all:[0.12,'#9A9C95']},h:62,m:[2,2,2,2]});
+  }
+  while(photoCells.length<2) photoCells.push({cs:2,ps:null,bf:{all:[0.12,'#9A9C95']},h:62});
+  const b=[];
+  b.push(_hxLetterhead(H,'도구 레크레이션',false,false));
+  b.push(H.P([['프로그램 일지',{pt:20,b:true,c:HXC.ink}]],{a:'CENTER',ls:130,pre:2,post:4}));
+  b.push(H.T([24,66,24,66],[
+    [K('프로그램명'),V('도구 레크레이션'),K('진행일시'),V(val('j-date'))],
+    [K('진행자'),V(val('j-teacher')),K('장소'),V(val('j-place'))],
+    [K('대상자'),V('센터 내 어르신'),K('참여자 / 현원'),V(val('j-people'))],
+    [K('교육효과'),V(JOURNAL_EDU,{cs:3})],
+    [K('활동목표'),V(txt('j-goal'),{cs:3})],
+    [K('준비물'),V(txt('j-prep'),{cs:3})],
+    [SH('프로그램 진행 과정')],
+    [{cs:4,ps:procPs,bf:{all:[0.12,'#9A9C95']},m:[3,3,2,2],va:'TOP'}],
+    [SH('전반적 평가')],
+    [{cs:4,ps:evPs,bf:{all:[0.12,'#9A9C95']},m:[3,3,2,2],va:'TOP',h:30}],
+    [SH('활동 사진')],
+    photoCells
+  ],{h:8,after:2}));
+  b.push(H.P([['이루리 실버 아카데미',{pt:8.5,b:true,c:HXC.g}],[' · 도구 레크레이션 프로그램 일지',{pt:8.5,c:HXC.sub}]],{a:'CENTER'}));
+  return H.SEC(b,false);
+}
+// which: 'intro'|'annual'|'monthly'|'journal'|'all'(계획서 3종) → Blob
+async function buildHWPX(which){
+  const H=_hxBuilder(); const secs=[], bins=[]; const want=which==='all'?['intro','annual','monthly']:[which];
+  for(const w of want){
+    if(w==='intro') secs.push(_hxIntro(H)); else if(w==='annual') secs.push(_hxAnnual(H));
+    else if(w==='monthly') secs.push(_hxMonthly(H)); else if(w==='journal') secs.push(await _hxJournal(H,bins));
+  }
+  const title=which==='all'?'도구 레크레이션 계획서':docNameOf(which);
+  const prv=which==='journal'?('프로그램 일지\r\n'+((document.getElementById('j-place')||{}).value||'')):(PROG.title+'\r\n'+PROG.lead);
+  return _hxPackage(H,secs,title,prv,bins);
+}
+async function saveHWPX(all){
   const which=all?'all':CUR;
-  if(which==='journal'){ saveHWP(); return; }
+  _spin('한글 파일 만드는 중…');
   try{
-    const blob=buildHWPX(which);
+    const blob=await buildHWPX(which);
     const name=all?(datePrefix()+'도구 레크레이션_계획서_전체.hwpx'):(fileBase(which)+'.hwpx');
-    _hxDownload(blob,name); _toast('✅ 한글 파일 저장 완료 — 한글(한컴오피스)에서 열어 고칠 수 있어요');
-  }catch(e){ alert('한글 파일을 만들다 문제가 생겼어요: '+(e&&e.message)); }
+    _spinHide(); _hxDownload(blob,name); _toast('✅ 한글 파일 저장 완료 — 한글(한컴오피스)에서 열어 고칠 수 있어요');
+  }catch(e){ _spinHide(); alert('한글 파일을 만들다 문제가 생겼어요: '+(e&&e.message)); }
 }
 async function saveHWP(){
   const sel={intro:'.sec-intro',annual:'.sec-annual',monthly:'.sec-monthly',journal:'.sec-journal'}[CUR];
