@@ -4633,7 +4633,23 @@ function setStatus(msg){ document.getElementById("status").textContent = msg || 
 // 1) GAS 웹앱 배포 후 받은 URL을 아래에 붙여넣으세요.
 // 2) GAS_TOKEN은 GAS 코드의 TOKEN 값과 반드시 동일해야 합니다.
 const GAS_URL   = "https://script.google.com/macros/s/AKfycbzgKKVUoeuZfcM1OTVMAQ3uP1x-zfG0wWbDINy9atTTMTzfbRsniBY0JBKQqZ-VXL9r/exec";
-const GAS_TOKEN = "iruri-cert-2026";
+const GAS_TOKEN = "iruri-cert-2026";   // ⚠️ 옛 열쇠 — 새 자격증 GAS(로그인 확인)로 바꾼 뒤 지움. 새 GAS는 이 값을 보지 않음
+/* 2026-12: 발급·목록 조회는 '정산 앱에 로그인한 관리자'만 — 정산 앱의 Supabase 로그인 정보를 함께 보내 서버(GAS)가 확인 */
+const CERT_SB_URL = "https://lprdtjxdvmqoohvcxzwu.supabase.co";
+const CERT_SB_KEY = "sb_publishable_D7-VldCJxPbmZhrZ1LTakw_qWYUIAlE";   // 공개용 키(정산 앱과 같음)
+async function certSbToken(){
+  let s = null; try{ s = JSON.parse(localStorage.getItem("iruri_sb_session") || "null"); }catch(_){}
+  if(!s || !s.access_token) return "";
+  if(Date.now() < (s.expires_at || 0) - 60000) return s.access_token;
+  try{
+    const r = await fetch(CERT_SB_URL + "/auth/v1/token?grant_type=refresh_token", { method:"POST", headers:{ apikey:CERT_SB_KEY, "Content-Type":"application/json" }, body:JSON.stringify({ refresh_token:s.refresh_token }) });
+    const j = await r.json();
+    if(!r.ok || !j.access_token) return "";
+    const n = { access_token:j.access_token, refresh_token:j.refresh_token, expires_at: j.expires_at ? j.expires_at*1000 : Date.now() + (j.expires_in||3600)*1000, name:s.name };
+    try{ localStorage.setItem("iruri_sb_session", JSON.stringify(n)); }catch(_){}
+    return n.access_token;
+  }catch(_){ return ""; }
+}
 
 // Uint8Array → base64 (큰 파일도 안전하게 청크 처리)
 function u8ToBase64(u8){
@@ -4650,6 +4666,7 @@ async function uploadToDrive(d){
   const cvScan  = document.getElementById("cv-scan");
   const payload = {
     token: GAS_TOKEN,
+    sb: await certSbToken(),               // 2026-12: 정산 앱 로그인 정보(서버가 관리자인지 확인)
     course: d.course,                      // 과목 폴더(실버운동지도사 / 시니어레크레이션지도사)
     year: (String(d.certno).match(/(\d{4})/) || [])[1] || String(new Date().getFullYear()), // 연도 폴더
     issue: d.issue,                        // 발급일(다음 발급일 자동 불러오기용)
@@ -5283,6 +5300,9 @@ function listErrorMsg(err){
 // 목록을 GAS에서 가져오는 범용 함수 (JSONP). 결과를 onResult(res)로 전달
 function fetchList(onResult){
   if(!GAS_URL){ onResult({ ok:false, error:"no_url" }); return; }
+  certSbToken().then(function(tok){ fetchListWith(tok, onResult); });
+}
+function fetchListWith(tok, onResult){
   const cb = "cb_" + Date.now() + "_" + Math.floor(Math.random()*10000);
   const s = document.createElement("script");
   let done = false, loaded = false;
@@ -5299,7 +5319,7 @@ function fetchList(onResult){
     if(done) return;
     done = true; cleanup(); onResult({ ok:false, error:"not_jsonp" });
   };
-  s.src = GAS_URL + "?action=list&token=" + encodeURIComponent(GAS_TOKEN) + "&callback=" + cb + "&_=" + Date.now();
+  s.src = GAS_URL + "?action=list&token=" + encodeURIComponent(GAS_TOKEN) + "&sb=" + encodeURIComponent(tok || "") + "&callback=" + cb + "&_=" + Date.now();
   document.body.appendChild(s);
   setTimeout(function(){
     if(done) return;
