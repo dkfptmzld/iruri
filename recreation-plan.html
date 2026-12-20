@@ -448,6 +448,7 @@ table.j td{border:1px solid #6C6A60;padding:9px 12px;font-size:12.7px;vertical-a
 .rg-more{display:none;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px 14px 76px;background:#FAFAF7;border-top:1px dashed #C9C7BE;}
 .rg-row.open .rg-more{display:grid;}
 .rg-more label{font-size:12px;font-weight:800;color:var(--sub);display:block;margin-bottom:4px;}
+.rg-more .rg-ln{color:var(--green-d);font-size:13px;}
 .rg-more .full{grid-column:1/-1;}
 .rg-more textarea{width:100%;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13.5px;font-family:inherit;line-height:1.55;resize:vertical;min-height:56px;background:#fff;}
 .rg-more textarea:focus{border-color:var(--green);outline:0;}
@@ -1704,7 +1705,9 @@ async function _ringRefresh(){
 const escA=(v)=>esc(v).replace(/"/g,'&quot;');
 const RG_MAIN=['main','mainprep','desc','goal','goalDraft'];
 const RG_SUBF=(n)=>['sub'+n,'sub'+n+'prep','sub'+n+'desc'];
-const RG_MORE=[['desc','메인 활동 설명','full'],['sub1desc','보조 ① 설명',''],['sub2desc','보조 ② 설명',''],['goal','활동 목표','full']];
+// 설명 칸 제목은 활동 이름으로(이름을 고치면 바로 따라 바뀜)
+const RG_MORE=[['desc','main','설명','full','메인도구'],['sub1desc','sub1','설명','','보조도구 ①'],['sub2desc','sub2','설명','','보조도구 ②'],['goal','main','활동 목표','full','메인도구']];
+const _rgLbName=(r,nk,fb)=>(String(r[nk]||'').trim()||fb);
 let _rgRows=[], _rgDirty=false, _rgFromAdmin=false, _rgFlash=[];
 const _rgOpen=new WeakSet();
 function _rgMsg(t,err){ const m=document.getElementById('rgMsg'); if(!m) return false; m.textContent=t||''; m.classList.toggle('err',!!err); return false; }
@@ -1727,7 +1730,7 @@ function _rgRender(){
       ${_rgBlock(r,i,'main','')}${_rgBlock(r,i,'sub','1')}${_rgBlock(r,i,'sub','2')}
       <div class="rg-act"><button type="button" class="more${_rgOpen.has(r)?' on':''}" title="설명·목표 고치기" onclick="_rgToggle(this)">📝</button><button type="button" class="del" title="이 줄 지우기" onclick="ringDelRow(this)">✕</button></div>
     </div>
-    <div class="rg-more">${RG_MORE.map(([k,lb,c])=>`<div class="${c}"><label>${lb}${k==='goal'&&r.goalDraft?' <span style="color:#B4820E">★초안</span>':''}</label><textarea data-k="${k}" rows="2">${esc(r[k])}</textarea></div>`).join('')}</div>
+    <div class="rg-more">${RG_MORE.map(([k,nk,lb,c,fb])=>`<div class="${c}"><label><span class="rg-ln" data-for="${nk}" data-fb="${fb}">${esc(_rgLbName(r,nk,fb))}</span> ${lb}${k==='goal'&&r.goalDraft?' <span style="color:#B4820E">★초안</span>':''}</label><textarea data-k="${k}" rows="2">${esc(r[k])}</textarea></div>`).join('')}</div>
   </div>`).join('');
   _rgAutosize();
   _rgFlash.forEach(([i,kind,slot])=>{ const b=L.querySelector(`.rg-blk[data-i="${i}"][data-kind="${kind}"][data-slot="${slot}"]`); if(b) b.classList.add('swapped'); });
@@ -1810,6 +1813,7 @@ document.addEventListener('input',e=>{
   const t=e.target; if(!t || !t.closest || !t.closest('#rgList') || !t.dataset.k) return;
   const r=_rgRowOf(t); if(!r) return;
   r[t.dataset.k]=t.value; if(t.dataset.k==='goal') r.goalDraft=false; _rgDirty=true;
+  const row=t.closest('.rg-row'); if(row) row.querySelectorAll(`.rg-ln[data-for="${t.dataset.k}"]`).forEach(x=>{ x.textContent=_rgLbName(r,t.dataset.k,x.dataset.fb); });
   if(t.closest('.rg-cell')){ t.style.height='auto'; t.style.height=t.scrollHeight+'px'; }
 });
 window.addEventListener('resize',()=>{ const o=document.getElementById('ringOv'); if(o && o.classList.contains('on')) _rgAutosize(); });
