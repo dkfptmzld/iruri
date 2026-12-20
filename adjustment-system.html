@@ -9190,6 +9190,9 @@ function _dbBackupSnapshot(kind, arr){
  try{ localStorage.setItem('iruri_db_bak_'+kind, JSON.stringify({backedUpAt:new Date().toISOString(), count:(arr||[]).length, data:arr})); }catch(e){}
 }
 function _dbDropBlocked(curLen, incLen){
+ // v19.50: Supabase는 목록을 끝까지 나눠 받아 '덜 온 목록'이 없음 → 절반 넘게 줄었을 때만 막음
+ //  (예전 기준 5%·3개는 구글 서버가 가끔 덜 보내던 때 것 — 지운 강사 몇 명도 '급감'으로 보고 옛 목록을 계속 지켰음)
+ if(typeof _sbMode === 'function' && _sbMode()) return curLen >= 6 && incLen < curLen * 0.5;
  return curLen >= 6 && incLen < curLen && (curLen - incLen) >= Math.max(3, Math.ceil(curLen*0.05));
 }
 function _acceptDbPull(kind, incomingArr){
@@ -9198,8 +9201,9 @@ function _acceptDbPull(kind, incomingArr){
  if(_dbDropBlocked(cur.length, incLen)){
   _dbBackupSnapshot(kind, cur);   // 최신일 가능성 높은 현재 로컬 백업
   const label = kind==='teachers' ? '강사' : '센터';
-  try{ pushErrorLog(`${label} 급감 차단 (L1)`, `로컬 ${cur.length}개 → GAS ${incLen}개 : GAS 데이터 적용 거부, 로컬 유지 (수동 확인 필요)`); }catch(e){}
-  try{ showToast(`⚠️ GAS의 ${label}가 ${cur.length}→${incLen}로 적어 적용 안 함 — 로컬 유지(백업됨)`); }catch(e){}
+  const _srvNm = (typeof _sbMode === 'function' && _sbMode()) ? '서버' : 'GAS';   // v19.50: Supabase 모드에선 'GAS'라고 쓰지 않음
+  try{ pushErrorLog(`${label} 급감 차단 (L1)`, `로컬 ${cur.length}개 → ${_srvNm} ${incLen}개 : 서버 데이터 적용 거부, 로컬 유지 (수동 확인 필요)`); }catch(e){}
+  try{ showToast(`⚠️ ${_srvNm}의 ${label}가 ${cur.length}→${incLen}로 너무 적어 적용 안 함 — 이 기기 목록 유지(백업됨)`); }catch(e){}
   return false;
  }
  return true;
