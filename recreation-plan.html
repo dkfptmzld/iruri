@@ -484,18 +484,19 @@ table.j td{border:1px solid #6C6A60;padding:9px 12px;font-size:12.7px;vertical-a
 #ringPrint{display:none;}
 @media print{
   body.pr-ring > *:not(#ringPrint){display:none!important;}
-  body.pr-ring #ringPrint{display:block!important;padding:0 10mm;}
+  @page ringland{size:A4 landscape;margin:0;}   /* 활동표는 항상 가로 인쇄 */
+  body.pr-ring #ringPrint{display:block!important;padding:0 12mm;page:ringland;}
   #ringPrint table{width:100%;border-collapse:collapse;table-layout:fixed;font-family:inherit;}
   #ringPrint th,#ringPrint td{border:1px solid #333;text-align:center;vertical-align:middle;padding:2mm 1.5mm;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
   #ringPrint thead tr.hd th{font-size:13pt;font-weight:900;background:#F3F2EC;height:11mm;border:1.5px solid #222;}
   #ringPrint tr.sp td,#ringPrint tr.sp th{border:0!important;height:9mm;padding:0;background:transparent;}
-  #ringPrint tbody tr{height:25mm;break-inside:avoid;page-break-inside:avoid;}
+  #ringPrint tbody tr{height:18mm;break-inside:avoid;page-break-inside:avoid;}
   #ringPrint td.us{font-size:11pt;font-weight:700;}
   #ringPrint td.no{font-size:13pt;font-weight:800;}
-  #ringPrint td.nm{font-size:13pt;font-weight:900;}
+  #ringPrint td.nm{font-size:14pt;font-weight:900;}
   #ringPrint td.nm.m{background:#DDF0E4;}
   #ringPrint td.nm.s{background:#FFF0C8;}
-  #ringPrint td.pp{font-size:9pt;line-height:1.35;}
+  #ringPrint td.pp{font-size:10.5pt;line-height:1.35;}
   #ringPrint .g{border-left:2px solid #222;}
 }
 /* 정리된 상단 바 */
