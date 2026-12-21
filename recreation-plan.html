@@ -401,7 +401,7 @@ table.j td{border:1px solid #6C6A60;padding:9px 12px;font-size:12.7px;vertical-a
 .rg-tip{font-size:12.5px;color:var(--sub);font-weight:600;margin:0 0 10px;line-height:1.6;}
 .rg-tip b{color:var(--green-d);}
 .rg-tb{border:2px solid #3A3F38;border-radius:4px;background:#fff;}
-.rg-head,.rg-tr{display:grid;grid-template-columns:64px 56px 1fr 1fr 1fr 74px;}
+.rg-head,.rg-tr{display:grid;grid-template-columns:42px 56px 1fr 1fr 1fr 74px;}
 .rg-user{display:flex;align-items:center;padding:4px 2px;border-left:1px solid #8E928A;}
 .rg-user .rg-bl{display:none;}
 .rg-user input{width:100%;border:1.5px solid transparent;border-radius:7px;padding:6px 1px;font-size:13px;font-weight:700;text-align:center;font-family:inherit;background:transparent;color:#20241F;}
@@ -409,7 +409,7 @@ table.j td{border:1px solid #6C6A60;padding:9px 12px;font-size:12.7px;vertical-a
 .rg-user input::-webkit-calendar-picker-indicator{display:none!important;}
 .rg-user input:focus{border-color:var(--green);outline:0;background:#fff;}
 .rg-head{background:#F3F2EC;border-bottom:2px solid #3A3F38;font-size:15px;font-weight:900;color:#20241F;}
-.rg-head>div{padding:12px 6px;text-align:center;border-left:2px solid #3A3F38;}
+.rg-head>div{padding:12px 2px;text-align:center;border-left:2px solid #3A3F38;}
 .rg-head>div:first-child{border-left:0;}
 .rg-head>div:nth-child(2){border-left:1px solid #8E928A;}
 .rg-head>div:last-child{border-left:1px solid #C9C7BE;font-size:12px;color:var(--sub);}
@@ -419,9 +419,9 @@ table.j td{border:1px solid #6C6A60;padding:9px 12px;font-size:12.7px;vertical-a
 .rg-row.ph{background:#EAF5EF;outline:2px dashed var(--green);outline-offset:-3px;}
 .rg-row.ph *{visibility:hidden;}
 .rg-tr{min-height:68px;}
-.rg-no{display:flex;align-items:center;justify-content:center;gap:3px;font-weight:900;color:#20241F;font-size:17px;}
+.rg-no{display:flex;align-items:center;justify-content:center;gap:0;font-weight:900;color:#20241F;font-size:15px;}
 .rg-grip,.rg-bgrip{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;color:#9AA096;line-height:1;display:flex;align-items:center;justify-content:center;}
-.rg-grip{font-size:18px;padding:6px 2px;}
+.rg-grip{font-size:15px;padding:6px 1px;}
 .rg-grip:active,.rg-bgrip:active{cursor:grabbing;}
 .rg-grip:hover,.rg-bgrip:hover{color:var(--green);}
 .rg-blk{display:grid;grid-template-columns:20px 1fr 1.05fr;border-left:2px solid #3A3F38;position:relative;transition:background .15s,box-shadow .15s;}
@@ -446,7 +446,7 @@ table.j td{border:1px solid #6C6A60;padding:9px 12px;font-size:12.7px;vertical-a
 .rg-act button{width:32px;height:28px;border:1px solid var(--line);background:#fff;border-radius:7px;cursor:pointer;font-size:12px;color:var(--sub);padding:0;}
 .rg-act button.on{background:var(--green-bg);color:var(--green-d);border-color:var(--green);}
 .rg-act button.del:hover{color:#C62828;border-color:#E57373;}
-.rg-more{display:none;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px 14px 76px;background:#FAFAF7;border-top:1px dashed #C9C7BE;}
+.rg-more{display:none;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px 14px 54px;background:#FAFAF7;border-top:1px dashed #C9C7BE;}
 .rg-row.open .rg-more{display:grid;}
 .rg-more label{font-size:12px;font-weight:800;color:var(--sub);display:block;margin-bottom:4px;}
 .rg-more .rg-ln{color:var(--green-d);font-size:13px;}
@@ -493,7 +493,7 @@ table.j td{border:1px solid #6C6A60;padding:9px 12px;font-size:12.7px;vertical-a
   #ringPrint tr.sp td,#ringPrint tr.sp th{border:0!important;height:9mm;padding:0;background:transparent;}
   #ringPrint tbody tr{height:18mm;break-inside:avoid;page-break-inside:avoid;}
   #ringPrint td.us{font-size:11pt;font-weight:700;}
-  #ringPrint td.no{font-size:13pt;font-weight:800;}
+  #ringPrint td.no{font-size:12pt;font-weight:800;padding-left:0;padding-right:0;}
   #ringPrint td.nm{font-size:14pt;font-weight:900;}
   #ringPrint td.nm.m{background:#DDF0E4;}
   #ringPrint td.nm.s{background:#FFF0C8;}
@@ -2122,7 +2122,7 @@ function ringPrint(){
   const rows=_ringNorm(_rgRows);
   const td=(v,c)=>`<td class="${c}">${esc(v).replace(/\n/g,'<br>')}</td>`;
   const body=rows.map((r,i)=>`<tr>${td(i+1,'no')}${td(r.user,'us')}${td(r.main,'nm m g')}${td(r.mainprep,'pp')}${td(r.sub1,'nm s g')}${td(r.sub1prep,'pp')}${td(r.sub2,'nm s g')}${td(r.sub2prep,'pp')}</tr>`).join('');
-  const html=`<table><colgroup><col style="width:6.5%"><col style="width:5.5%"><col style="width:17%"><col style="width:12.3%"><col style="width:17%"><col style="width:12.3%"><col style="width:17%"><col style="width:12.4%"></colgroup>
+  const html=`<table><colgroup><col style="width:4.4%"><col style="width:5.5%"><col style="width:17.7%"><col style="width:12.3%"><col style="width:17.7%"><col style="width:12.3%"><col style="width:17.7%"><col style="width:12.4%"></colgroup>
     <thead><tr class="sp"><th colspan="8"></th></tr><tr class="hd"><th>순서</th><th>사용자</th><th colspan="2" class="g">메인도구</th><th colspan="2" class="g">보조도구1</th><th colspan="2" class="g">보조도구2</th></tr></thead>
     <tfoot><tr class="sp"><td colspan="8"></td></tr></tfoot><tbody>${body}</tbody></table>`;
   let el=document.getElementById('ringPrint'); if(!el){ el=document.createElement('div'); el.id='ringPrint'; document.body.appendChild(el); }
