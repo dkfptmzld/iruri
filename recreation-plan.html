@@ -416,6 +416,8 @@ table.j td{border:1px solid #6C6A60;padding:9px 12px;font-size:12.7px;vertical-a
 #ringOv{padding:10px;}
 .rg-bd{padding:14px 18px 6px;}
 .prog-cog #wzRowS2,.prog-cog #edRowS2{display:none!important;}
+.rg-two .rg-head,.rg-two .rg-tr{grid-template-columns:42px 56px 1fr 1fr 74px;}
+.rg-two .rg-head .h-s2,.rg-two .rg-blk[data-slot="2"],.rg-two .rg-more .mo-s2{display:none!important;}
 .rg-tabs{display:flex;gap:6px;margin:0 0 12px;border-bottom:2px solid var(--line);}
 .rg-tabs button{flex:0 0 auto;min-width:118px;height:42px;border:1.5px solid var(--line);border-bottom:0;background:#F3F2EC;color:var(--sub);font-weight:800;font-size:14.5px;border-radius:10px 10px 0 0;cursor:pointer;font-family:inherit;margin-bottom:-2px;padding:0 16px;}
 .rg-tabs button.on{background:#fff;color:var(--green-d);border-color:var(--green);border-bottom:2px solid #fff;box-shadow:inset 0 3px 0 var(--green);}
@@ -664,7 +666,7 @@ table.j td{border:1px solid #6C6A60;padding:9px 12px;font-size:12.7px;vertical-a
     <div class="rg-tabs" id="rgTabs" role="tablist"><button type="button" data-s="rec" class="on" onclick="ringSwitchSubj('rec')">레크레이션</button><button type="button" data-s="sports" onclick="ringSwitchSubj('sports')">실버스포츠</button><button type="button" data-s="dogu" onclick="ringSwitchSubj('dogu')">도구인지</button></div>
     <div class="rg-tip"><b>순서 칸 ⠿</b> 줄 전체를 끌어 순서 바꾸기 · <b>메인/보조 칸 왼쪽 ⠿</b> 그 도구만 끌어서 다른 줄의 도구와 자리 바꾸기 · <b>📝</b> 설명·목표 고치기</div>
     <div class="rg-tb">
-     <div class="rg-head"><div>순서</div><div>사용자</div><div>메인도구</div><div>보조도구 ①</div><div>보조도구 ②</div><div>설명·삭제</div></div>
+     <div class="rg-head"><div>순서</div><div>사용자</div><div>메인도구</div><div class="h-s1">보조도구 ①</div><div class="h-s2">보조도구 ②</div><div>설명·삭제</div></div>
      <div id="rgList"></div>
     </div>
     <datalist id="rgUsers"></datalist>
@@ -2153,16 +2155,18 @@ const escA=(v)=>esc(v).replace(/"/g,'&quot;');
 const RG_MAIN=['main','mainprep','desc','goal','goalDraft'];
 const RG_SUBF=(n)=>['sub'+n,'sub'+n+'prep','sub'+n+'desc'];
 // 설명 칸 제목은 활동 이름으로(이름을 고치면 바로 따라 바뀜)
-const RG_MORE=[['desc','main','설명','full','메인도구'],['sub1desc','sub1','설명','','보조도구 ①'],['sub2desc','sub2','설명','','보조도구 ②'],['goal','main','활동 목표','full','메인도구']];
+const RG_MORE=[['desc','main','설명','full','메인도구'],['sub1desc','sub1','설명','','보조도구'],['sub2desc','sub2','설명','','보조도구 ②'],['goal','main','활동 목표','full','메인도구']];
 const _rgLbName=(r,nk,fb)=>(String(r[nk]||'').trim()||fb);
 let _rgRows=[], _rgDirty=false, _rgFromAdmin=false, _rgFlash=[];
 const _rgOpen=new WeakSet();
 function _rgMsg(t,err){ const m=document.getElementById('rgMsg'); if(!m) return false; m.textContent=t||''; m.classList.toggle('err',!!err); return false; }
 function _rgBlank(){ const o={}; RING_KEYS.forEach(k=>o[k]=''); o.goalDraft=false; return o; }
 function _rgTA(k,v,cls){ return `<div class="rg-cell ${cls}"><textarea data-k="${k}" rows="1" spellcheck="false">${esc(v)}</textarea></div>`; }
+// v19.63: 도구인지는 교구 2개(메인도구·보조도구)만 — 보조도구② 칸은 숨김(저장된 자료는 그대로 둠)
+function _rgTwo(){ return _rgSubj==='dogu'; }
 function _rgBlock(r,i,kind,slot){
   const nk=kind==='main'?'main':'sub'+slot, pk=kind==='main'?'mainprep':'sub'+slot+'prep';
-  const lb=kind==='main'?'메인도구':'보조도구 '+(slot==='1'?'①':'②');
+  const lb=kind==='main'?'메인도구':(_rgTwo()?'보조도구':'보조도구 '+(slot==='1'?'①':'②'));
   return `<div class="rg-blk ${kind}" data-kind="${kind}" data-slot="${slot||''}" data-i="${i}"><span class="rg-bl">${lb}</span>`+
     `<span class="rg-bgrip" title="${lb}만 다른 줄로 옮기기(끌어서 놓으면 자리 바꿈)">⠿</span>`+
     _rgTA(nk,r[nk],'nm')+_rgTA(pk,r[pk],'pp')+`</div>`;
@@ -2177,7 +2181,7 @@ function _rgRender(){
       ${_rgBlock(r,i,'main','')}${_rgBlock(r,i,'sub','1')}${_rgBlock(r,i,'sub','2')}
       <div class="rg-act"><button type="button" class="more${_rgOpen.has(r)?' on':''}" title="설명·목표 고치기" onclick="_rgToggle(this)">📝</button><button type="button" class="del" title="이 줄 지우기" onclick="ringDelRow(this)">✕</button></div>
     </div>
-    <div class="rg-more">${RG_MORE.map(([k,nk,lb,c,fb])=>`<div class="${c}"><label><span class="rg-ln" data-for="${nk}" data-fb="${fb}">${esc(_rgLbName(r,nk,fb))}</span> ${lb}${k==='goal'&&r.goalDraft?' <span style="color:#B4820E">★초안</span>':''}</label><textarea data-k="${k}" rows="2">${esc(r[k])}</textarea></div>`).join('')}</div>
+    <div class="rg-more">${RG_MORE.map(([k,nk,lb,c,fb])=>`<div class="${c}${k==='sub2desc'?' mo-s2':''}"><label><span class="rg-ln" data-for="${nk}" data-fb="${fb}">${esc(_rgLbName(r,nk,fb))}</span> ${lb}${k==='goal'&&r.goalDraft?' <span style="color:#B4820E">★초안</span>':''}</label><textarea data-k="${k}" rows="2">${esc(r[k])}</textarea></div>`).join('')}</div>
   </div>`).join('');
   _rgAutosize();
   _rgFlash.forEach(([i,kind,slot])=>{ const b=L.querySelector(`.rg-blk[data-i="${i}"][data-kind="${kind}"][data-slot="${slot}"]`); if(b) b.classList.add('swapped'); });
@@ -2209,6 +2213,8 @@ function ringResetDefault(){
 }
 function _rgTabsUI(){
   document.querySelectorAll('#rgTabs button').forEach(b=>b.classList.toggle('on',b.dataset.s===_rgSubj));
+  const tb=document.querySelector('#ringOv .rg-tb'); if(tb) tb.classList.toggle('rg-two',_rgTwo());
+  const h1=document.querySelector('#ringOv .rg-head .h-s1'); if(h1) h1.textContent=_rgTwo()?'보조도구':'보조도구 ①';
   const h=document.querySelector('#ringOv .wz-hd .t'); if(h) h.textContent='🛠️ 활동 목록 수정 · '+RG_SUBJ[_rgSubj].label;
   const sub=document.querySelector('#ringOv .wz-hd .s'); if(sub) sub.textContent=_rgSubj==='sports'?'과목별로 따로 저장돼요 · 실버스포츠 계획서는 준비 중이에요':'저장하면 모든 강사의 '+(_rgSubj==='dogu'?'도구 인지 ':'')+'계획서에 바로 반영돼요';
 }
@@ -2284,8 +2290,11 @@ async function _rgSaveOther(){
 function ringPrint(){
   const rows=_ringNorm(_rgRows);
   const td=(v,c)=>`<td class="${c}">${esc(v).replace(/\n/g,'<br>')}</td>`;
-  const body=rows.map((r,i)=>`<tr>${td(i+1,'no')}${td(r.user,'us')}${td(r.main,'nm m g')}${td(r.mainprep,'pp')}${td(r.sub1,'nm s g')}${td(r.sub1prep,'pp')}${td(r.sub2,'nm s g')}${td(r.sub2prep,'pp')}</tr>`).join('');
-  const html=`<table><colgroup><col style="width:4.4%"><col style="width:5.5%"><col style="width:17.7%"><col style="width:12.3%"><col style="width:17.7%"><col style="width:12.3%"><col style="width:17.7%"><col style="width:12.4%"></colgroup>
+  const two=_rgTwo();
+  const body=rows.map((r,i)=>`<tr>${td(i+1,'no')}${td(r.user,'us')}${td(r.main,'nm m g')}${td(r.mainprep,'pp')}${td(r.sub1,'nm s g')}${td(r.sub1prep,'pp')}${two?'':td(r.sub2,'nm s g')+td(r.sub2prep,'pp')}</tr>`).join('');
+  const html=two?`<table><colgroup><col style="width:4.4%"><col style="width:5.5%"><col style="width:25%"><col style="width:20%"><col style="width:25%"><col style="width:20.1%"></colgroup>
+    <thead><tr class="sp"><th colspan="6"></th></tr><tr class="hd"><th>순서</th><th>사용자</th><th colspan="2" class="g">메인도구</th><th colspan="2" class="g">보조도구</th></tr></thead>
+    <tfoot><tr class="sp"><td colspan="6"></td></tr></tfoot><tbody>${body}</tbody></table>`:`<table><colgroup><col style="width:4.4%"><col style="width:5.5%"><col style="width:17.7%"><col style="width:12.3%"><col style="width:17.7%"><col style="width:12.3%"><col style="width:17.7%"><col style="width:12.4%"></colgroup>
     <thead><tr class="sp"><th colspan="8"></th></tr><tr class="hd"><th>순서</th><th>사용자</th><th colspan="2" class="g">메인도구</th><th colspan="2" class="g">보조도구1</th><th colspan="2" class="g">보조도구2</th></tr></thead>
     <tfoot><tr class="sp"><td colspan="8"></td></tr></tfoot><tbody>${body}</tbody></table>`;
   let el=document.getElementById('ringPrint'); if(!el){ el=document.createElement('div'); el.id='ringPrint'; document.body.appendChild(el); }
