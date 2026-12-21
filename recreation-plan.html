@@ -401,11 +401,12 @@ table.j td{border:1px solid #6C6A60;padding:9px 12px;font-size:12.7px;vertical-a
 .rg-tip{font-size:12.5px;color:var(--sub);font-weight:600;margin:0 0 10px;line-height:1.6;}
 .rg-tip b{color:var(--green-d);}
 .rg-tb{border:2px solid #3A3F38;border-radius:4px;background:#fff;}
-.rg-head,.rg-tr{display:grid;grid-template-columns:64px 104px 1fr 1fr 1fr 74px;}
-.rg-user{display:flex;align-items:center;padding:6px;border-left:1px solid #8E928A;}
+.rg-head,.rg-tr{display:grid;grid-template-columns:64px 56px 1fr 1fr 1fr 74px;}
+.rg-user{display:flex;align-items:center;padding:4px 2px;border-left:1px solid #8E928A;}
 .rg-user .rg-bl{display:none;}
-.rg-user input{width:100%;border:1.5px solid transparent;border-radius:7px;padding:7px 6px;font-size:14px;font-weight:700;text-align:center;font-family:inherit;background:transparent;color:#20241F;}
+.rg-user input{width:100%;border:1.5px solid transparent;border-radius:7px;padding:6px 1px;font-size:13px;font-weight:700;text-align:center;font-family:inherit;background:transparent;color:#20241F;}
 .rg-user input:hover{border-color:#DAD8CF;}
+.rg-user input::-webkit-calendar-picker-indicator{display:none!important;}
 .rg-user input:focus{border-color:var(--green);outline:0;background:#fff;}
 .rg-head{background:#F3F2EC;border-bottom:2px solid #3A3F38;font-size:15px;font-weight:900;color:#20241F;}
 .rg-head>div{padding:12px 6px;text-align:center;border-left:2px solid #3A3F38;}
@@ -2121,7 +2122,7 @@ function ringPrint(){
   const rows=_ringNorm(_rgRows);
   const td=(v,c)=>`<td class="${c}">${esc(v).replace(/\n/g,'<br>')}</td>`;
   const body=rows.map((r,i)=>`<tr>${td(i+1,'no')}${td(r.user,'us')}${td(r.main,'nm m g')}${td(r.mainprep,'pp')}${td(r.sub1,'nm s g')}${td(r.sub1prep,'pp')}${td(r.sub2,'nm s g')}${td(r.sub2prep,'pp')}</tr>`).join('');
-  const html=`<table><colgroup><col style="width:6.5%"><col style="width:10.5%"><col style="width:16%"><col style="width:11.6%"><col style="width:16%"><col style="width:11.7%"><col style="width:16%"><col style="width:11.7%"></colgroup>
+  const html=`<table><colgroup><col style="width:6.5%"><col style="width:5.5%"><col style="width:17%"><col style="width:12.3%"><col style="width:17%"><col style="width:12.3%"><col style="width:17%"><col style="width:12.4%"></colgroup>
     <thead><tr class="sp"><th colspan="8"></th></tr><tr class="hd"><th>순서</th><th>사용자</th><th colspan="2" class="g">메인도구</th><th colspan="2" class="g">보조도구1</th><th colspan="2" class="g">보조도구2</th></tr></thead>
     <tfoot><tr class="sp"><td colspan="8"></td></tr></tfoot><tbody>${body}</tbody></table>`;
   let el=document.getElementById('ringPrint'); if(!el){ el=document.createElement('div'); el.id='ringPrint'; document.body.appendChild(el); }
