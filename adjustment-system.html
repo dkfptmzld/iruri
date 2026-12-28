@@ -13,7 +13,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/iruri/icon-192.png">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://dkfptmzld.github.io/iruri/adjustment-system.html">
-<meta property="og:title" content="수업기록표 정산 시스템 v19.64">
+<meta property="og:title" content="수업기록표 정산 시스템 v19.65">
 <meta property="og:description" content="이루리 실버 아카데미 수업기록표 정산 시스템">
 <meta property="og:image" content="https://dkfptmzld.github.io/iruri/og-image.png">
 <meta property="og:image:type" content="image/png">
@@ -22,12 +22,12 @@
 <meta property="og:site_name" content="이루리 실버 아카데미">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="수업기록표 정산 시스템 v19.64">
+<meta name="twitter:title" content="수업기록표 정산 시스템 v19.65">
 <meta name="twitter:description" content="이루리 실버 아카데미 수업기록표 정산 시스템">
 <meta name="twitter:image" content="https://dkfptmzld.github.io/iruri/og-image.png">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>수업기록표 정산 시스템 v19.64</title>
+<title>수업기록표 정산 시스템 v19.65</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
@@ -2822,7 +2822,7 @@ body.ti-mode #settleAlertPanel, body.ti-mode #srvStatus_settle_m { display:none!
   <div id="ti-s-event-row" style="display:none;justify-content:space-between;align-items:center;padding:8px 12px;background:#FDF3DC;border:1px solid #EF9F27;border-radius:8px;">
    <div>
     <div style="font-size:12px;font-weight:600;color:#854F0B;">대상행사</div>
-    <div id="ti-s-event-detail" style="font-size:11px;color:#A32D2D;margin-top:2px;">3.3% 공제 후 실지급</div>
+    <div id="ti-s-event-detail" style="font-size:11px;color:#A32D2D;margin-top:2px;">원천징수 공제 후 실지급</div>
    </div>
    <div id="ti-s-event-val" style="font-size:14px;font-weight:700;color:#854F0B;font-family:'DM Mono',monospace;"></div>
   </div>
@@ -3385,7 +3385,7 @@ body.ti-mode #settleAlertPanel, body.ti-mode #srvStatus_settle_m { display:none!
  <th class="cost-col">주차료</th>
  <th class="cost-col">물품</th>
  <th class="cost-col">기타</th>
- <th class="cost-col" style="background:#FDF3DC;border-color:#EF9F27;">대상행사<div class="cost-hint">3.3% 공제</div></th>
+ <th class="cost-col" style="background:#FDF3DC;border-color:#EF9F27;">대상행사<div class="cost-hint">원천징수 공제</div></th>
  </tr>
  </thead>
  <tbody>
@@ -5147,7 +5147,7 @@ const DEFAULT_CENTERS = [];    // v19.39: 실제 센터 목록은 서버에서 �
  * - 정산 계산 3곳(tiUpdateSettleSummary/submitTiData/엑셀): name+region 매칭
  * - 기존 저장 데이터(region 없음)는 이름만으로 fallback → 호환성 유지
  */
-const SYSTEM_VERSION='v19.64';
+const SYSTEM_VERSION='v19.65';
 const BLOCK_MOBILE_ADMIN = false; // 모바일 관리자 모드 차단 (해제: false로 변경)
 const LS_T='settle_t_v4', LS_C='settle_c_v6', LS_CF='settle_cf_v2';
 /**
@@ -8785,6 +8785,23 @@ function updateComboFee(center,teacher,val){
 }
 
 
+// v19.64: 원천징수율 — 소득세법 제129조 개정(법률 제22151호, 2026.12.22. 공포)으로 2027.1.1. 이후 '지급'분부터
+//  인적용역 사업소득 원천징수 3% → 2% (지방소득세 포함 3.3% → 2.2%). 세율은 일한 달이 아니라 지급일 기준.
+//  강사료는 정산월 익월 10일 지급 → '2026년 12월분'(2027.1.10. 지급)부터 2.2%. 11월분까지는 3.3% 그대로.
+const TAX_NEW_FROM_YM = 202612;
+function _taxYmN(v){ if(v==null||v==='') return 0; if(typeof v==='number') return v; const m=String(v).match(/(\d{4})\D{0,4}?(\d{1,2})/); return m?(parseInt(m[1])*100+parseInt(m[2])):0; }
+function _tiTaxYM(){ const y=parseInt(document.getElementById('ti-year')?.value), m=parseInt(document.getElementById('ti-month')?.value); return (y&&m)?y*100+m:0; }
+function _curTaxYM(){
+ try{ const t=STATE&&STATE.data&&Array.isArray(STATE.data.teachers)&&STATE.data.teachers[STATE.cur]; const n=_taxYmN(t&&t.yearMonth); if(n) return n; }catch(_){}
+ const n=_tiTaxYM(); if(n) return n;
+ const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()-1); return d.getFullYear()*100+d.getMonth()+1;
+}
+function taxRateOf(ym){ const n=_taxYmN(ym)||_curTaxYM(); return n>=TAX_NEW_FROM_YM?0.022:0.033; }
+function taxPctOf(ym){ return taxRateOf(ym)===0.022?'2.2%':'3.3%'; }
+function taxOf(amount, ym){ return Math.round((Number(amount)||0)*taxRateOf(ym)); }
+// 확정 월급(세후 강사료): 3.3%는 예전 식(×0.967) 그대로 → 지난 달 금액이 1원도 안 바뀜
+function afterTaxOf(amount, ym){ const a=Number(amount)||0; return taxRateOf(ym)===0.022 ? Math.round(a*0.978) : Math.round(a*0.967); }
+
 function calcPretax(total,feePct,lessons){
  if(!feePct) return 0;
  if(feePct<10) return Math.round(total*feePct);
@@ -8795,7 +8812,7 @@ function calcPretax(total,feePct,lessons){
  * v14.83: 제출이력 복구 레코드는 계산값(feePct·totalSum·pretax·finalPay·비용)이 빠져 있어
  * 정산 요약이 0/"-"로 표시됨 → 빠진 값만 채워 넣는다(있는 값은 보존).
  *  - feePct: DB 강사료에서(비율형 feeVal/100, 정액형 feeVal)
- *  - totalSum/pretax/profit/finalPay: lessons + feePct로 재계산(calcPretax, 3.3% 공제)
+ *  - totalSum/pretax/profit/finalPay: lessons + feePct로 재계산(calcPretax, 원천징수(3.3%/2.2%) 공제)
  *  - parkingCost/supplyCost/etcCost/mockLesson: notesData 카테고리별 합
  */
 /* v17.79: 강사료가 비어(0) 있는 정산 기록을 지금 강사관리 값으로 다시 채운다.
@@ -8839,7 +8856,7 @@ function _fillSettleFields(rec){
  }
  if(rec.profit==null) rec.profit = (rec.totalSum||0) - (rec.pretax||0);
  if(!(typeof rec.finalPay==='number' && rec.finalPay>0))
-  rec.finalPay = Math.round((rec.pretax||0)*0.967);
+  rec.finalPay = afterTaxOf(rec.pretax, rec.yearMonth);
  const notes = Array.isArray(rec.notesData) ? rec.notesData : [];
  const _amt = n => (Array.isArray(n.entries)&&n.entries.length) ? n.entries.reduce((s,e)=>s+(Number(e.amount)||0),0) : (Number(n.amount)||0);
  const sumCat = c => notes.filter(n=>n.cat===c).reduce((s,n)=>s+_amt(n),0);
@@ -9496,9 +9513,13 @@ function _normFeePct(teachers){
    if(_apr!=null && _apr!==t.feePct){
     t.feePct = _apr;
     t.pretax = calcPretax(t.totalSum, _apr, t.lessons);
-    t.finalPay = Math.round((t.pretax||0)*0.967);
+    t.finalPay = afterTaxOf(t.pretax, t.yearMonth);
     t.profit = (t.totalSum||0) - (t.pretax||0);
    }
+  }
+  // v19.64: 2026년 12월분부터 원천징수 2.2% — 예전 3.3%로 계산돼 저장된 확정 월급이면 다시 계산
+  if(_taxYmN(t.yearMonth)>=TAX_NEW_FROM_YM && Number(t.pretax)>0 && Math.abs((Number(t.finalPay)||0)-Math.round(Number(t.pretax)*0.967))<=1){
+   t.finalPay = afterTaxOf(t.pretax, t.yearMonth);
   }
   return t;
  });
@@ -10262,7 +10283,7 @@ function _buildTeacherPdfPage(t){
  const summaryRows=[];
  summaryRows.push(`<tr><td>수업료 합계</td><td style="color:#bbb;">${t.totalSum?t.totalSum.toLocaleString():0}원</td></tr>`);
  summaryRows.push(`<tr><td>세전 (${feePctDisp})</td><td style="color:#bbb;">${t.pretax?t.pretax.toLocaleString():0}원</td></tr>`);
- summaryRows.push(`<tr><td>확정 월급 <span style="font-size:8px;color:#A32D2D;font-weight:400;">3.3% 공제</span></td><td>${t.finalPay?Math.round(t.finalPay).toLocaleString():0}원</td></tr>`);
+ summaryRows.push(`<tr><td>확정 월급 <span style="font-size:8px;color:#A32D2D;font-weight:400;">${taxPctOf(t.yearMonth)} 공제</span></td><td>${t.finalPay?Math.round(t.finalPay).toLocaleString():0}원</td></tr>`);
  if(mockVal) summaryRows.push(`<tr><td>모의수업</td><td class="plus">+${Number(mockVal).toLocaleString()}원</td></tr>`);
  if(t.parkingCost) summaryRows.push(`<tr><td>주차료</td><td class="plus">+${Number(t.parkingCost).toLocaleString()}원</td></tr>`);
  if(t.supplyCost) summaryRows.push(`<tr><td>물품</td><td class="plus">+${Number(t.supplyCost).toLocaleString()}원</td></tr>`);
@@ -10271,8 +10292,8 @@ function _buildTeacherPdfPage(t){
  const eventTotal2=eventEntries2.reduce((s,n)=>s+(n.entries?n.entries.reduce((ss,e)=>ss+(Number(e.amount)||0),0):(Number(n.amount)||0)),0);
  const eventCount2=eventEntries2.reduce((s,n)=>s+(n.entries?n.entries.filter(e=>e.date||e.center).length:1),0);
  if(eventTotal2>0){
-  const eventNet2=eventTotal2-Math.round(eventTotal2*0.033);
-  summaryRows.push(`<tr style="background:#FDF3DC;"><td style="color:#854F0B;font-weight:600;">대상행사 (${eventCount2}건) <span style="font-size:8px;color:#A32D2D;font-weight:400;">3.3% 공제</span></td><td class="plus" style="color:#854F0B;">+${eventNet2.toLocaleString()}원</td></tr>`);
+  const eventNet2=eventTotal2-taxOf(eventTotal2, t.yearMonth);
+  summaryRows.push(`<tr style="background:#FDF3DC;"><td style="color:#854F0B;font-weight:600;">대상행사 (${eventCount2}건) <span style="font-size:8px;color:#A32D2D;font-weight:400;">${taxPctOf(t.yearMonth)} 공제</span></td><td class="plus" style="color:#854F0B;">+${eventNet2.toLocaleString()}원</td></tr>`);
  }
  summaryRows.push(`<tr class="final-row"><td>최종 지급액</td><td>${totalPay.toLocaleString()}원</td></tr>`);
  const catColor={'휴강':'#FCEBEB|#A32D2D','보강':'#FAEEDA|#633806','신규(모의) 수업':'#E8F5EE|#0F6E56','주차료':'#EEE8FA|#5A3AB0','물품':'#CCFBF1|#0F766E','기타':'#F0F9FF|#0369A1','대상행사':'#FDF3DC|#854F0B'};
@@ -10323,8 +10344,8 @@ function _settleSelfCheck(list){
   else {
    const pre=calcPretax(Number(t.totalSum)||0, t.feePct, t.lessons);
    if(pre!==(Number(t.pretax)||0)) add(`세전 ${(Number(t.pretax)||0).toLocaleString()}원 ≠ 다시 계산 ${pre.toLocaleString()}원`);
-   const fp=Math.round((Number(t.pretax)||0)*0.967);
-   if(Math.abs(fp-(Number(t.finalPay)||0))>1) add(`확정 월급 ${Math.round(t.finalPay||0).toLocaleString()}원 ≠ 세전의 96.7% ${fp.toLocaleString()}원`);
+   const fp=afterTaxOf(t.pretax, t.yearMonth);
+   if(Math.abs(fp-(Number(t.finalPay)||0))>1) add(`확정 월급 ${Math.round(t.finalPay||0).toLocaleString()}원 ≠ 세전에서 ${taxPctOf(t.yearMonth)} 뺀 ${fp.toLocaleString()}원`);
   }
  });
  return issues;
@@ -10473,7 +10494,7 @@ function _dlPDFNow(){
  const summaryRows=[];
  summaryRows.push(`<tr><td>수업료 합계</td><td style="color:#bbb;">${t.totalSum?t.totalSum.toLocaleString():0}원</td></tr>`);
  summaryRows.push(`<tr><td>세전 (${feePctDisp})</td><td style="color:#bbb;">${t.pretax?t.pretax.toLocaleString():0}원</td></tr>`);
- summaryRows.push(`<tr><td>확정 월급 <span style="font-size:8px;color:#A32D2D;font-weight:400;">3.3% 공제</span></td><td>${t.finalPay?Math.round(t.finalPay).toLocaleString():0}원</td></tr>`);
+ summaryRows.push(`<tr><td>확정 월급 <span style="font-size:8px;color:#A32D2D;font-weight:400;">${taxPctOf(t.yearMonth)} 공제</span></td><td>${t.finalPay?Math.round(t.finalPay).toLocaleString():0}원</td></tr>`);
  if(mockVal) summaryRows.push(`<tr><td>모의수업</td><td class="plus">+${Number(mockVal).toLocaleString()}원</td></tr>`);
  // v12.01: 4개 분리 카테고리 표시
  if(t.parkingCost) summaryRows.push(`<tr><td>주차료</td><td class="plus">+${Number(t.parkingCost).toLocaleString()}원</td></tr>`);
@@ -10487,9 +10508,9 @@ function _dlPDFNow(){
  const eventTotal = eventEntries.reduce((s,n)=>s+(n.entries?n.entries.reduce((ss,e)=>ss+(Number(e.amount)||0),0):(Number(n.amount)||0)),0);
  const eventCount = eventEntries.reduce((s,n)=>s+(n.entries?n.entries.filter(e=>e.date||e.center).length:1),0);
  if(eventTotal>0){
-  const eventDeduct = Math.round(eventTotal*0.033);
+  const eventDeduct = taxOf(eventTotal, t.yearMonth);
   const eventNet = eventTotal - eventDeduct;
-  summaryRows.push(`<tr style="background:#FDF3DC;"><td style="color:#854F0B;font-weight:600;">대상행사 (${eventCount}건) <span style="font-size:8px;color:#A32D2D;font-weight:400;">3.3% 공제</span></td><td class="plus" style="color:#854F0B;">+${eventNet.toLocaleString()}원</td></tr>`);
+  summaryRows.push(`<tr style="background:#FDF3DC;"><td style="color:#854F0B;font-weight:600;">대상행사 (${eventCount}건) <span style="font-size:8px;color:#A32D2D;font-weight:400;">${taxPctOf(t.yearMonth)} 공제</span></td><td class="plus" style="color:#854F0B;">+${eventNet.toLocaleString()}원</td></tr>`);
  }
  summaryRows.push(`<tr class="final-row"><td>최종 지급액</td><td>${totalPay.toLocaleString()}원</td></tr>`);
 
@@ -11337,7 +11358,7 @@ function renderLedger(ti){
  <th class="cost-col">주차료</th>
  <th class="cost-col">물품</th>
  <th class="cost-col">기타</th>
- <th class="cost-col" style="background:#FDF3DC;border-color:#EF9F27;">대상행사<div class="cost-hint">3.3% 공제</div></th>
+ <th class="cost-col" style="background:#FDF3DC;border-color:#EF9F27;">대상행사<div class="cost-hint">${taxPctOf(t.yearMonth)} 공제</div></th>
  </tr>
  </thead>
  <tbody>
@@ -11368,7 +11389,7 @@ function renderLedger(ti){
  <td class="cost-col" id="extraParking-${ti}" style="font-weight:700;font-size:13px;color:#5A3AB0;">${t.parkingCost?'₩'+Number(t.parkingCost).toLocaleString():'-'}</td>
  <td class="cost-col" id="extraSupply-${ti}" style="font-weight:700;font-size:13px;color:#0F766E;">${t.supplyCost?'₩'+Number(t.supplyCost).toLocaleString():'-'}</td>
  <td class="cost-col" id="extraEtc-${ti}" style="font-weight:700;font-size:13px;color:#0369A1;">${t.etcCost?'₩'+Number(t.etcCost).toLocaleString():'-'}</td>
- <td class="cost-col" id="extraEvent-${ti}" style="font-weight:700;font-size:13px;color:#854F0B;background:#FDF3DC;border-color:#EF9F27;">${(()=>{ const ev=(t.notesData||[]).filter(n=>n.cat==='대상행사'); const evTotal=ev.reduce((s,n)=>s+(Array.isArray(n.entries)?n.entries.reduce((ss,e)=>ss+(Number(e.amount)||0),0):(Number(n.amount)||0)),0); const evNet=evTotal-Math.round(evTotal*0.033); return evNet>0?'₩'+evNet.toLocaleString():'-'; })()}</td>
+ <td class="cost-col" id="extraEvent-${ti}" style="font-weight:700;font-size:13px;color:#854F0B;background:#FDF3DC;border-color:#EF9F27;">${(()=>{ const ev=(t.notesData||[]).filter(n=>n.cat==='대상행사'); const evTotal=ev.reduce((s,n)=>s+(Array.isArray(n.entries)?n.entries.reduce((ss,e)=>ss+(Number(e.amount)||0),0):(Number(n.amount)||0)),0); const evNet=evTotal-taxOf(evTotal, t.yearMonth); return evNet>0?'₩'+evNet.toLocaleString():'-'; })()}</td>
  </tr>
  </tbody>
  </table>
@@ -11837,7 +11858,7 @@ function updateExtraCost(ti, field, val){
  if(elSupply) elSupply.textContent=t.supplyCost?'₩'+Number(t.supplyCost).toLocaleString():'-';
  if(elEtc) elEtc.textContent=t.etcCost?'₩'+Number(t.etcCost).toLocaleString():'-';
  const elEvent=document.getElementById(`extraEvent-${ti}`);
- if(elEvent){ const ev=(t.notesData||[]).filter(n=>n.cat==='대상행사'); const evTotal=ev.reduce((s,n)=>s+(Array.isArray(n.entries)?n.entries.reduce((ss,e)=>ss+(Number(e.amount)||0),0):(Number(n.amount)||0)),0); const evNet=evTotal-Math.round(evTotal*0.033); elEvent.textContent=evNet>0?'₩'+evNet.toLocaleString():'-'; }
+ if(elEvent){ const ev=(t.notesData||[]).filter(n=>n.cat==='대상행사'); const evTotal=ev.reduce((s,n)=>s+(Array.isArray(n.entries)?n.entries.reduce((ss,e)=>ss+(Number(e.amount)||0),0):(Number(n.amount)||0)),0); const evNet=evTotal-taxOf(evTotal, t.yearMonth); elEvent.textContent=evNet>0?'₩'+evNet.toLocaleString():'-'; }
  // v11.33 fix: 수업기록표 즉시 저장 (비용 변경도 정산 데이터)
  const ym=STATE.data.teachers[ti]?.yearMonth;
  if(ym) saveMonthlySnapshot(ym, STATE.data);
@@ -11858,14 +11879,14 @@ function _payTotal(t){ return (t.finalPay||0) + _sumExtraCosts(t) + (Number(_moc
 function _payMetricHtml(t){
  const tot=_payTotal(t), fp=Math.round(t.finalPay||0), ex=Math.round(tot-fp);
  return `${W2(tot)}<span style="font-size:12px;color:var(--text3);margin-left:2px;">원</span>`
-  + `<div style="font-size:11px;font-weight:500;color:var(--text3);margin-top:3px;font-family:inherit;">${ex ? `확정 월급 ${fp.toLocaleString()} + 추가 ${ex.toLocaleString()}` : '확정 월급(3.3% 공제)과 같음'}</div>`;
+  + `<div style="font-size:11px;font-weight:500;color:var(--text3);margin-top:3px;font-family:inherit;">${ex ? `확정 월급 ${fp.toLocaleString()} + 추가 ${ex.toLocaleString()}` : `확정 월급(${taxPctOf(t.yearMonth)} 공제)과 같음`}</div>`;
 }
 function _sumExtraCosts(t){
  // v13.05: costExtra/otherCost 구버전 필드 합산 제거 (과거 통합비용 중복 노출 방지)
- // 대상행사: notesData에서 집계 후 3.3% 공제 적용
+ // 대상행사: notesData에서 집계 후 원천징수 공제 적용
  const eventNotes = (t.notesData||[]).filter(n=>n.cat==='대상행사');
  const eventTotal = eventNotes.reduce((s,n)=>s+(Array.isArray(n.entries)?n.entries.reduce((ss,e)=>ss+(Number(e.amount)||0),0):(Number(n.amount)||0)),0);
- const eventNet = eventTotal - Math.round(eventTotal*0.033);
+ const eventNet = eventTotal - taxOf(eventTotal, t.yearMonth);
  return (t.parkingCost||0)+(t.supplyCost||0)+(t.etcCost||0)+eventNet;
 }
 
@@ -11909,7 +11930,7 @@ function recalcTeacher(ti){
  t.totalSum=t.lessons.reduce((s,l)=>s+l.total,0);
  t.pretax=calcPretax(t.totalSum,t.feePct,t.lessons);
  t.profit=t.totalSum-t.pretax;
- t.finalPay=Math.round(t.pretax*0.967);
+ t.finalPay=afterTaxOf(t.pretax, t.yearMonth);
  // 사이드바 월급 업데이트
  const el=document.querySelector(`#ti-${ti} .t-pay`);
  if(el) el.textContent=t.finalPay?Math.round(_payTotal(t)).toLocaleString()+' 원':'-';   // v19.04: 최종 지급액
@@ -12681,7 +12702,7 @@ function _selectDayChip(day){
 }
 
 function renderSettlePane(i){
- const t=STATE.data.teachers[i];const tax=Math.round((t.pretax||0)*0.033);
+ const t=STATE.data.teachers[i];const tax=taxOf(t.pretax, t.yearMonth);
  const mockVal=t.mockLesson!==undefined?t.mockLesson:(t.mockLessonAuto||0)*20000;
  const totalExtra=_sumExtraCosts(t)+mockVal; // v12.01: 헬퍼 사용
  const totalPay=(t.finalPay||0)+totalExtra;
@@ -12691,7 +12712,7 @@ function renderSettlePane(i){
  <div class="settle-row-item"><span class="settle-key">수업료 합계</span><span class="settle-val">${W(t.totalSum)}</span></div>
  <div class="settle-row-item"><span class="settle-key">강사료 기준</span><span class="settle-val">${feePctStr(t.feePct)}</span></div>
  <div class="settle-row-item"><span class="settle-key">세전 강사료</span><span class="settle-val">${W(t.pretax)}</span></div>
- <div class="settle-row-item"><span class="settle-key">3.3% 세금</span><span class="settle-val minus">-${W(tax)}</span></div>
+ <div class="settle-row-item"><span class="settle-key">${taxPctOf(t.yearMonth)} 세금</span><span class="settle-val minus">-${W(tax)}</span></div>
  <div class="settle-row-item"><span class="settle-key">확정 월급</span><span class="settle-val big">${W(t.finalPay)}</span></div>
  <div style="height:1px;background:var(--border);margin:8px 0;"></div>
  <div class="settle-row-item"><span class="settle-key">모의수업</span><span class="settle-val" style="color:#1A5FA0;">${mockVal?'+'+W(mockVal):'-'}</span></div>
@@ -12724,8 +12745,8 @@ function renderSettlePane(i){
 function renderAllPane(){
  const ts=[...STATE.data.teachers].sort((a,b)=>(b.finalPay||0)-(a.finalPay||0));
  const tP=ts.reduce((s,t)=>s+(t.finalPay||0),0),tR=ts.reduce((s,t)=>s+(t.totalSum||0),0),tPr=ts.reduce((s,t)=>s+(t.profit||0),0);
- const rows=ts.map(t=>`<tr class="all-tr" onclick="gotoT('${escAttrJS(t.name)}')"><td style="font-weight:500;">${escH(t.name)}</td><td class="num">${t.lessons.reduce((s,l)=>s+l.count,0)}</td><td class="num">${W2(t.totalSum)}</td><td class="num">${feePctStr(t.feePct)}</td><td class="num">${W2(t.pretax)}</td><td class="num" style="color:var(--red);">-${W2(Math.round((t.pretax||0)*0.033))}</td><td class="num" style="color:var(--green);font-weight:600;">${W2(t.finalPay)}</td><td class="num" style="color:var(--blue);">${W2(t.profit)}</td></tr>`).join('');
- return`<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px;"><div class="metric"><div class="metric-label">총 수업료</div><div class="metric-value" style="font-size:16px;">${W2(tR)}<span style="font-size:11px;color:var(--text3);margin-left:2px;">원</span></div></div><div class="metric"><div class="metric-label">총 지급 월급</div><div class="metric-value green" style="font-size:16px;">${W2(tP)}<span style="font-size:11px;color:var(--text3);margin-left:2px;">원</span></div></div><div class="metric"><div class="metric-label">총 영업 이익</div><div class="metric-value blue" style="font-size:16px;">${W2(tPr)}<span style="font-size:11px;color:var(--text3);margin-left:2px;">원</span></div></div></div><div class="panel" style="border-radius:var(--radius-lg);"><div class="table-wrap"><table><thead><tr><th>강사명</th><th class="num">총 횟수</th><th class="num">수업료 합계</th><th class="num">강사료 기준</th><th class="num">세전</th><th class="num">세금(3.3%)</th><th class="num">확정 월급</th><th class="num">영업 이익</th></tr></thead><tbody>${rows}<tr class="tfoot-row"><td>합계 (${ts.length}명)</td><td class="num">${ts.reduce((s,t)=>s+t.lessons.reduce((a,l)=>a+l.count,0),0)}</td><td class="num">${W2(tR)}</td><td></td><td class="num">${W2(ts.reduce((s,t)=>s+(t.pretax||0),0))}</td><td class="num" style="color:var(--red);">-${W2(ts.reduce((s,t)=>s+Math.round((t.pretax||0)*0.033),0))}</td><td class="num" style="color:var(--green);font-weight:700;">${W2(tP)}</td><td class="num" style="color:var(--blue);">${W2(tPr)}</td></tr></tbody></table></div><div style="padding:10px 16px;font-size:12px;color:var(--text3);">강사 행을 클릭하면 상세로 이동합니다.</div></div>`;
+ const rows=ts.map(t=>`<tr class="all-tr" onclick="gotoT('${escAttrJS(t.name)}')"><td style="font-weight:500;">${escH(t.name)}</td><td class="num">${t.lessons.reduce((s,l)=>s+l.count,0)}</td><td class="num">${W2(t.totalSum)}</td><td class="num">${feePctStr(t.feePct)}</td><td class="num">${W2(t.pretax)}</td><td class="num" style="color:var(--red);">-${W2(taxOf(t.pretax, t.yearMonth))}</td><td class="num" style="color:var(--green);font-weight:600;">${W2(t.finalPay)}</td><td class="num" style="color:var(--blue);">${W2(t.profit)}</td></tr>`).join('');
+ return`<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px;"><div class="metric"><div class="metric-label">총 수업료</div><div class="metric-value" style="font-size:16px;">${W2(tR)}<span style="font-size:11px;color:var(--text3);margin-left:2px;">원</span></div></div><div class="metric"><div class="metric-label">총 지급 월급</div><div class="metric-value green" style="font-size:16px;">${W2(tP)}<span style="font-size:11px;color:var(--text3);margin-left:2px;">원</span></div></div><div class="metric"><div class="metric-label">총 영업 이익</div><div class="metric-value blue" style="font-size:16px;">${W2(tPr)}<span style="font-size:11px;color:var(--text3);margin-left:2px;">원</span></div></div></div><div class="panel" style="border-radius:var(--radius-lg);"><div class="table-wrap"><table><thead><tr><th>강사명</th><th class="num">총 횟수</th><th class="num">수업료 합계</th><th class="num">강사료 기준</th><th class="num">세전</th><th class="num">세금(${taxPctOf(ts[0]&&ts[0].yearMonth)})</th><th class="num">확정 월급</th><th class="num">영업 이익</th></tr></thead><tbody>${rows}<tr class="tfoot-row"><td>합계 (${ts.length}명)</td><td class="num">${ts.reduce((s,t)=>s+t.lessons.reduce((a,l)=>a+l.count,0),0)}</td><td class="num">${W2(tR)}</td><td></td><td class="num">${W2(ts.reduce((s,t)=>s+(t.pretax||0),0))}</td><td class="num" style="color:var(--red);">-${W2(ts.reduce((s,t)=>s+taxOf(t.pretax, t.yearMonth),0))}</td><td class="num" style="color:var(--green);font-weight:700;">${W2(tP)}</td><td class="num" style="color:var(--blue);">${W2(tPr)}</td></tr></tbody></table></div><div style="padding:10px 16px;font-size:12px;color:var(--text3);">강사 행을 클릭하면 상세로 이동합니다.</div></div>`;
 }
 function gotoT(name){const i=STATE.data.teachers.findIndex(t=>t.name===name);if(i>=0)selT(i);}
 
@@ -18158,7 +18179,7 @@ function recompute(){
  });
  const totalSum=lessons.reduce((s,l)=>s+l.total,0);
  const pretax=calcPretax(totalSum,feePct,lessons);
- return{...t,lessons,feePct,totalSum,pretax,profit:totalSum-pretax,finalPay:Math.round(pretax*0.967)};
+ return{...t,lessons,feePct,totalSum,pretax,profit:totalSum-pretax,finalPay:afterTaxOf(pretax, t.yearMonth)};
  });
  _renderNewTeacherList();
  renderTeacher(STATE.cur);
@@ -18437,8 +18458,8 @@ function resetAllData(){
 function dlCSV(){
  if(!STATE.data)return;
  const ts=STATE.data.teachers,ym=ts[0]?.yearMonth||'';
- const hdrs=['강사명','총횟수','수업료합계','강사료기준','세전강사료','세금3.3%','확정월급','영업이익','계좌번호'];
- const rows=ts.map(t=>[t.name,t.lessons.reduce((s,l)=>s+l.count,0),Math.round(t.totalSum||0),feePctStr(t.feePct),Math.round(t.pretax||0),Math.round((t.pretax||0)*0.033),Math.round(t.finalPay||0),Math.round(t.profit||0),`"${(t.account||'').replace(/"/g,'""')}"`].join(','));
+ const hdrs=['강사명','총횟수','수업료합계','강사료기준','세전강사료','세금('+taxPctOf(ym)+')','확정월급','영업이익','계좌번호'];
+ const rows=ts.map(t=>[t.name,t.lessons.reduce((s,l)=>s+l.count,0),Math.round(t.totalSum||0),feePctStr(t.feePct),Math.round(t.pretax||0),taxOf(t.pretax, t.yearMonth||ym),Math.round(t.finalPay||0),Math.round(t.profit||0),`"${(t.account||'').replace(/"/g,'""')}"`].join(','));
  const csv='\uFEFF'+[hdrs.join(','),...rows].join('\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=`정산요약_${ym}.csv`;a.click();
 }
@@ -20383,13 +20404,13 @@ async function _showMySubmissionView(teacher, month){
   return n;
  });
  let settle=null;
- try{ const _sav=tiNotes; tiNotes=_notesForCalc; settle=_calcTiSettlement(teacher, validG); tiNotes=_sav; }catch(_){}
+ try{ const _sav=tiNotes; tiNotes=_notesForCalc; settle=_calcTiSettlement(teacher, validG, entry&&entry.yearMonth); tiNotes=_sav; }catch(_){}
  let settleHtml='';
  if(settle){
   const extrasHtml=(settle.extras||[]).map(x=>`<div style="display:flex;justify-content:space-between;font-size:12px;color:#555;"><span>${esc(x.label)}</span><span>${x.amount.toLocaleString()}원</span></div>`).join('');
   settleHtml=`
    <div style="display:flex;justify-content:space-between;font-size:12px;color:#555;"><span>수업 ${settle.count}회 ${esc(settle.feeLabel)}</span><span>${settle.pretax.toLocaleString()}원</span></div>
-   <div style="display:flex;justify-content:space-between;font-size:12px;color:#999;"><span>세금 3.3%</span><span>-${settle.tax.toLocaleString()}원</span></div>
+   <div style="display:flex;justify-content:space-between;font-size:12px;color:#999;"><span>세금 ${settle.taxPct||'3.3%'}</span><span>-${settle.tax.toLocaleString()}원</span></div>
    <div style="display:flex;justify-content:space-between;font-size:12px;color:#555;"><span>세후 수업료</span><span>${settle.afterTax.toLocaleString()}원</span></div>
    ${extrasHtml}
    <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:800;color:#1A7A50;border-top:1.5px solid #E8E5DD;margin-top:6px;padding-top:6px;"><span>최종 지급 예상</span><span>${settle.finalTotal.toLocaleString()}원</span></div>`;
@@ -22834,9 +22855,9 @@ function _goPlan(mode){
   ov.innerHTML='<div style="height:48px;flex-shrink:0;background:#fff;border-bottom:1px solid #E3E1D8;display:flex;align-items:center;justify-content:space-between;padding:0 14px;">'
    +'<span style="font-size:14px;font-weight:800;color:#12603E;display:flex;align-items:center;gap:7px;">🗓️ 계획서</span>'
    +'<button onclick="_closePlan()" aria-label="닫기" style="border:0;background:#f0f0eb;border-radius:9px;width:36px;height:36px;font-size:16px;cursor:pointer;color:#555;">✕</button></div>'
-   +'<iframe id="planAppFrame" src="recreation-plan.html?v=19.64'+_pm+'&t='+Date.now()+'" style="flex:1;width:100%;border:0;display:block;" allow="fullscreen"></iframe>';
+   +'<iframe id="planAppFrame" src="recreation-plan.html?v=19.65'+_pm+'&t='+Date.now()+'" style="flex:1;width:100%;border:0;display:block;" allow="fullscreen"></iframe>';
   document.body.appendChild(ov);
- } else { ov.style.display='flex'; const _pu='recreation-plan.html?v=19.64'+_pm+'&t='+Date.now(); try{ const f=document.getElementById('planAppFrame'); if(f&&f.contentWindow){ f.contentWindow.location.replace(_pu); } else if(f){ f.src=_pu; } }catch(_){ try{ document.getElementById('planAppFrame').src=_pu; }catch(__){} } }
+ } else { ov.style.display='flex'; const _pu='recreation-plan.html?v=19.65'+_pm+'&t='+Date.now(); try{ const f=document.getElementById('planAppFrame'); if(f&&f.contentWindow){ f.contentWindow.location.replace(_pu); } else if(f){ f.src=_pu; } }catch(_){ try{ document.getElementById('planAppFrame').src=_pu; }catch(__){} } }
  try{ document.body.style.overflow='hidden'; }catch(_){}
 }
 function _closePlan(){ const ov=document.getElementById('planAppOverlay'); if(ov) ov.style.display='none'; try{ document.body.style.overflow=''; }catch(_){} }
@@ -25980,7 +26001,7 @@ function tiUpdateSettleSummary(teacher){
  });
  pretax = fixedTotal;
  }
- finalPay = Math.round(pretax - pretax * 0.033);
+ finalPay = afterTaxOf(pretax, _tiTaxYM());
 
  document.getElementById('ti-s-feepct').textContent = feePctDisp;
  document.getElementById('ti-s-pretax').textContent = pretax.toLocaleString() + '원';
@@ -26030,11 +26051,11 @@ function tiUpdateSettleSummary(teacher){
  const eventRow = document.getElementById('ti-s-event-row');
  if(eventRow){
   eventRow.style.display = eventTotal2 > 0 ? 'flex' : 'none';
-  const eventNet2 = eventTotal2 - Math.round(eventTotal2*0.033);
+  const eventNet2 = eventTotal2 - taxOf(eventTotal2, _tiTaxYM());
   const eventValEl = document.getElementById('ti-s-event-val');
   if(eventValEl) eventValEl.textContent = '+' + eventNet2.toLocaleString() + '원';
   const eventDetailEl = document.getElementById('ti-s-event-detail');
-  if(eventDetailEl) eventDetailEl.textContent = `${eventCount2}건 × 50,000원 → 3.3% 공제 후 실지급`;
+  if(eventDetailEl) eventDetailEl.textContent = `${eventCount2}건 × 50,000원 → ${taxPctOf(_tiTaxYM())} 공제 후 실지급`;
   // ti-s-extras 표시
   const extrasEl2 = document.getElementById('ti-s-extras');
   if(extrasEl2 && eventTotal2 > 0) extrasEl2.style.display = 'flex';
@@ -26072,7 +26093,8 @@ function _tiFlagSection(el){
 }
 
 // v15.06: 제출 전 정산 내역 계산 (_doSubmitTiData와 동일 로직 — 표시용)
-function _calcTiSettlement(teacher, validGroups){
+function _calcTiSettlement(teacher, validGroups, ym){
+ const _ym = _taxYmN(ym) || _tiTaxYM();   // v19.64: 원천징수율은 그 정산월 기준
  const dbT = DB.teachers.find(t=>t.name===teacher);
  let count=0, totalSum=0;
  const lessons=[];
@@ -26085,20 +26107,20 @@ function _calcTiSettlement(teacher, validGroups){
  if(isPct){ feePct=dbT.feeVal/100; pretax=Math.round(totalSum*feePct); }
  else { const fv=dbT?.feeVal||0; pretax=lessons.reduce((s,l)=>s+fv*l.count,0); }
  const feeLabel = isPct ? ('× '+dbT.feeVal+'%') : ('회당 '+((dbT?.feeVal)||0).toLocaleString()+'원');
- const tax = Math.round(pretax*0.033);
+ const tax = taxOf(pretax, _ym);
  const afterTax = pretax - tax;               // = finalPay(세후 수업료)
  const sumCat = cat => tiNotes.filter(n=>n.cat===cat).reduce((s,n)=>s+(Number(n.amount)||0),0);
  const eventGross = tiNotes.filter(n=>n.cat==='대상행사').reduce((s,n)=>s+(Array.isArray(n.entries)?n.entries.reduce((ss,e)=>ss+(Number(e.amount)||0),0):(Number(n.amount)||0)),0);
- const eventNet = eventGross ? (eventGross - Math.round(eventGross*0.033)) : 0;
+ const eventNet = eventGross ? (eventGross - taxOf(eventGross, _ym)) : 0;
  const extras=[];
  const _mock=sumCat('신규(모의) 수업'), _park=sumCat('주차료'), _sup=sumCat('물품'), _etc=sumCat('기타');
  if(_mock) extras.push({label:'모의수업', amount:_mock});
  if(_park) extras.push({label:'주차료', amount:_park});
  if(_sup)  extras.push({label:'물품', amount:_sup});
  if(_etc)  extras.push({label:'기타', amount:_etc});
- if(eventNet) extras.push({label:'대상행사 (3.3% 공제 후)', amount:eventNet});
+ if(eventNet) extras.push({label:'대상행사 ('+taxPctOf(_ym)+' 공제 후)', amount:eventNet});
  const extrasTotal = extras.reduce((s,e)=>s+e.amount,0);
- return { count, isPct, feeLabel, pretax, tax, afterTax, extras, extrasTotal, finalTotal: afterTax + extrasTotal };
+ return { count, isPct, feeLabel, pretax, tax, taxPct: taxPctOf(_ym), afterTax, extras, extrasTotal, finalTotal: afterTax + extrasTotal };
 }
 
 function submitTiData(){
@@ -26242,7 +26264,7 @@ function submitTiData(){
   + secLabel('수업료 정산')
   + `<div style="${rowStyle}"><span style="color:#5C574D;">강사료</span><span style="color:#9B9888;font-weight:600;">${esc(S.feeLabel)}</span></div>`
   + `<div style="${rowStyle}"><span style="color:#5C574D;">세전 강사료</span><span style="font-weight:600;color:#23211C;">${won(S.pretax)}</span></div>`
-  + `<div style="${rowStyle}"><span style="color:#5C574D;">원천징수 3.3%</span><span style="color:#C0392B;font-weight:600;">− ${won(S.tax)}</span></div>`
+  + `<div style="${rowStyle}"><span style="color:#5C574D;">원천징수 ${taxPctOf((+year)*100+(+month))}</span><span style="color:#C0392B;font-weight:600;">− ${won(S.tax)}</span></div>`
   + `<div style="height:1px;background:#EFEDE6;margin:7px 0;"></div>`
   + `<div style="${rowStyle};font-size:14px;"><span style="color:#3A3A3A;font-weight:700;">세후 강사료</span><span style="font-weight:800;color:#23211C;">${won(S.afterTax)}</span></div>`
   + extraSec
@@ -26303,7 +26325,7 @@ function _doSubmitTiData(teacher, year, month, account, validGroups, unregCenter
  feePct = dbT?.feeVal || 0;
  pretax = lessons.reduce((s,l)=>s+(dbT?.feeVal||0)*l.count, 0);
  }
- finalPay = Math.round(pretax - pretax * 0.033);
+ finalPay = afterTaxOf(pretax, (+year)*100+(+month));
  const profit = totalSum - pretax;
  const mockLessonAuto = lessons.reduce((s,l)=>s+l.triCount, 0);
 
@@ -27406,7 +27428,7 @@ function _renderHistoryLedger(localData, gasData, diff, container, status) {
     <div style="font-weight:700;color:#1A7A50;margin-bottom:8px;font-size:12px;">💰 정산 정보</div>
     <div style="display:flex;justify-content:space-between;padding:4px 0;color:#555;"><span>수업료 합계</span><span>${(gasData.totalSum || 0).toLocaleString()}원</span></div>
     <div style="display:flex;justify-content:space-between;padding:4px 0;color:#555;"><span>${feeLabel}</span><span>${(gasData.pretax || 0).toLocaleString()}원</span></div>
-    <div style="display:flex;justify-content:space-between;padding:4px 0 8px;color:#333;font-weight:600;${hasExtras ? 'border-bottom:1px solid #E5E2D0;' : ''}"><span>세후 강사료 (3.3% 공제)</span><span>${(gasData.finalPay || 0).toLocaleString()}원</span></div>
+    <div style="display:flex;justify-content:space-between;padding:4px 0 8px;color:#333;font-weight:600;${hasExtras ? 'border-bottom:1px solid #E5E2D0;' : ''}"><span>세후 강사료 (${taxPctOf((gasData&&gasData.yearMonth)||(localData&&localData.yearMonth))} 공제)</span><span>${(gasData.finalPay || 0).toLocaleString()}원</span></div>
     ${costRows.join('')}
     <div style="display:flex;justify-content:space-between;padding:8px 0 4px;color:#1A7A50;font-weight:700;font-size:13px;border-top:2px solid #1A7A50;margin-top:4px;"><span>최종 지급액</span><span>${totalPay.toLocaleString()}원</span></div>
    </div>
@@ -28535,10 +28557,10 @@ function getGrowthData(){
     if(t.finalPay !== undefined){
      totalFinalPay += Number(t.finalPay)||0;
     } else if(t.pretax !== undefined){
-     // pretax 있으면 0.967 곱해서 확정월급 계산
-     totalFinalPay += Math.round((Number(t.pretax)||0) * 0.967);
+     // pretax 있으면 원천징수(3.3%/2.2%) 빼서 확정월급 계산
+     totalFinalPay += afterTaxOf(t.pretax, t.yearMonth);
     } else if(t.feePct){
-     // fallback: tRev × feePct 또는 회당고정 × 총 횟수 → ×0.967
+     // fallback: tRev × feePct 또는 회당고정 × 총 횟수 → 원천징수 공제
      const lessonCnt = (t.lessons||[]).reduce((s,l)=>s+(l.attend||[]).filter(a=>a==='O').length, 0);
      let pretax = 0;
      if(t.feePct < 10){
@@ -28546,7 +28568,7 @@ function getGrowthData(){
      } else {
       pretax = t.feePct * lessonCnt;
      }
-     totalFinalPay += Math.round(pretax * 0.967);
+     totalFinalPay += afterTaxOf(pretax, t.yearMonth);
     }
    });
    const totalAttendance=normalCount+cancelCount+mockCount;
@@ -28719,7 +28741,7 @@ function _getRegionGrowth(){
     // ── 강사료(세전) 지역 배분 ──
     let pretax=0;
     if(t.pretax!==undefined) pretax=Number(t.pretax)||0;
-    else if(t.finalPay!==undefined) pretax=Math.round((Number(t.finalPay)||0)/0.967);
+    else if(t.finalPay!==undefined) pretax=Math.round((Number(t.finalPay)||0)/(1-taxRateOf(t.yearMonth)));
     const dbT=(typeof DB!=='undefined'&&Array.isArray(DB.teachers))?DB.teachers.find(x=>x.name===t.name):null;
     const byCount=(dbT&&dbT.feeType!=='pct'); // 회당고정 → 회차 비중, 비율제 → 매출 비중
     const wMap=byCount?regCnt:regRev, wTot=byCount?tCnt:tRev;
