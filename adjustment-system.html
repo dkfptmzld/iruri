@@ -13,7 +13,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/iruri/icon-192.png">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://dkfptmzld.github.io/iruri/adjustment-system.html">
-<meta property="og:title" content="수업기록표 정산 시스템 v19.65">
+<meta property="og:title" content="수업기록표 정산 시스템 v19.66">
 <meta property="og:description" content="이루리 실버 아카데미 수업기록표 정산 시스템">
 <meta property="og:image" content="https://dkfptmzld.github.io/iruri/og-image.png">
 <meta property="og:image:type" content="image/png">
@@ -22,12 +22,12 @@
 <meta property="og:site_name" content="이루리 실버 아카데미">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="수업기록표 정산 시스템 v19.65">
+<meta name="twitter:title" content="수업기록표 정산 시스템 v19.66">
 <meta name="twitter:description" content="이루리 실버 아카데미 수업기록표 정산 시스템">
 <meta name="twitter:image" content="https://dkfptmzld.github.io/iruri/og-image.png">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>수업기록표 정산 시스템 v19.65</title>
+<title>수업기록표 정산 시스템 v19.66</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
@@ -2532,6 +2532,7 @@ body.ti-mode #settleAlertPanel, body.ti-mode #srvStatus_settle_m { display:none!
   <div style="display:flex;gap:10px;">
    <button onclick="document.getElementById('noticeModal').style.display='none'" style="flex:1;height:44px;border:1px solid #ddd;border-radius:10px;background:white;cursor:pointer;font-size:14px;font-family:inherit;">취소</button>
    <button id="noticeClearBtn" onclick="clearNotice()" style="flex:1;height:44px;border:1px solid #E05252;border-radius:10px;background:white;color:#E05252;cursor:pointer;font-size:13px;font-weight:600;font-family:inherit;display:none;">공지 내리기</button>
+   <button type="button" onclick="previewNotice()" style="flex:1;height:44px;border:1px solid #1A7A50;border-radius:10px;background:white;color:#1A7A50;cursor:pointer;font-size:13px;font-weight:600;font-family:inherit;">미리보기</button>
    <button onclick="saveNotice()" style="flex:2;height:44px;border:none;border-radius:10px;background:#7B3FA0;color:white;cursor:pointer;font-size:14px;font-weight:600;font-family:inherit;">공지 올리기</button>
   </div>
  </div>
@@ -5147,7 +5148,7 @@ const DEFAULT_CENTERS = [];    // v19.39: 실제 센터 목록은 서버에서 �
  * - 정산 계산 3곳(tiUpdateSettleSummary/submitTiData/엑셀): name+region 매칭
  * - 기존 저장 데이터(region 없음)는 이름만으로 fallback → 호환성 유지
  */
-const SYSTEM_VERSION='v19.65';
+const SYSTEM_VERSION='v19.66';
 const BLOCK_MOBILE_ADMIN = false; // 모바일 관리자 모드 차단 (해제: false로 변경)
 const LS_T='settle_t_v4', LS_C='settle_c_v6', LS_CF='settle_cf_v2';
 /**
@@ -22855,9 +22856,9 @@ function _goPlan(mode){
   ov.innerHTML='<div style="height:48px;flex-shrink:0;background:#fff;border-bottom:1px solid #E3E1D8;display:flex;align-items:center;justify-content:space-between;padding:0 14px;">'
    +'<span style="font-size:14px;font-weight:800;color:#12603E;display:flex;align-items:center;gap:7px;">🗓️ 계획서</span>'
    +'<button onclick="_closePlan()" aria-label="닫기" style="border:0;background:#f0f0eb;border-radius:9px;width:36px;height:36px;font-size:16px;cursor:pointer;color:#555;">✕</button></div>'
-   +'<iframe id="planAppFrame" src="recreation-plan.html?v=19.65'+_pm+'&t='+Date.now()+'" style="flex:1;width:100%;border:0;display:block;" allow="fullscreen"></iframe>';
+   +'<iframe id="planAppFrame" src="recreation-plan.html?v=19.66'+_pm+'&t='+Date.now()+'" style="flex:1;width:100%;border:0;display:block;" allow="fullscreen"></iframe>';
   document.body.appendChild(ov);
- } else { ov.style.display='flex'; const _pu='recreation-plan.html?v=19.65'+_pm+'&t='+Date.now(); try{ const f=document.getElementById('planAppFrame'); if(f&&f.contentWindow){ f.contentWindow.location.replace(_pu); } else if(f){ f.src=_pu; } }catch(_){ try{ document.getElementById('planAppFrame').src=_pu; }catch(__){} } }
+ } else { ov.style.display='flex'; const _pu='recreation-plan.html?v=19.66'+_pm+'&t='+Date.now(); try{ const f=document.getElementById('planAppFrame'); if(f&&f.contentWindow){ f.contentWindow.location.replace(_pu); } else if(f){ f.src=_pu; } }catch(_){ try{ document.getElementById('planAppFrame').src=_pu; }catch(__){} } }
  try{ document.body.style.overflow='hidden'; }catch(_){}
 }
 function _closePlan(){ const ov=document.getElementById('planAppOverlay'); if(ov) ov.style.display='none'; try{ document.body.style.overflow=''; }catch(_){} }
@@ -31466,6 +31467,43 @@ function openNoticeModal(){
  document.getElementById('noticeModal').style.display = 'flex';
 }
 
+// v19.66: 강사 공지 — 편지형(줄 노트 + 날짜 + '이재하 드림'). 모든 공지가 이 모양으로 떠요.
+const NOTICE_SIGN = '이재하 드림';
+function _noticeLetterDate(v){ const d=new Date(v||Date.now()); return isNaN(d) ? '' : `${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()}.`; }
+function _showNoticeLetter(notice, onClose){
+ const e = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+ if(!document.getElementById('noticeLetterCss')){
+  const st=document.createElement('style'); st.id='noticeLetterCss';
+  st.textContent=`
+.nl-ov{position:fixed;inset:0;z-index:100050;background:rgba(20,20,15,.5);display:flex;align-items:center;justify-content:center;padding:18px;animation:nlIn .18s ease-out}
+@keyframes nlIn{from{opacity:0}to{opacity:1}}
+.nl-card{width:min(400px,100%);max-height:calc(100vh - 36px);display:flex;flex-direction:column;background:#FFFCF3;border-radius:8px;box-shadow:0 2px 0 #E9DFC4,0 14px 40px rgba(0,0,0,.25);padding:24px 22px 18px;font-family:'Nanum Myeongjo','NanumMyeongjo','Noto Serif KR','AppleMyungjo','Batang',serif;color:#3a3226}
+.nl-label{font-family:'Noto Sans KR',sans-serif;font-size:12px;font-weight:700;color:#1A7A50;margin-bottom:6px}
+.nl-title{font-size:18px;font-weight:800;line-height:1.4;color:#2a241a;margin-bottom:8px;word-break:keep-all}
+.nl-paper{flex:1 1 auto;min-height:60px;overflow:auto;font-size:15px;line-height:30px;padding:0 2px;word-break:keep-all;overflow-wrap:anywhere;background-image:repeating-linear-gradient(transparent 0 29px,#EFE6CC 29px 30px);background-attachment:local}
+.nl-sign{text-align:right;font-size:14.5px;line-height:1.7;color:#5a4e38;margin-top:10px}
+.nl-btn{margin-top:14px;width:100%;border:0;border-radius:12px;padding:13px;background:#1A7A50;color:#fff;font:700 15px 'Noto Sans KR',sans-serif;cursor:pointer}`;
+  document.head.appendChild(st);
+ }
+ document.getElementById('noticeLetter')?.remove();
+ const ov=document.createElement('div'); ov.id='noticeLetter'; ov.className='nl-ov';
+ ov.innerHTML = `<div class="nl-card" role="dialog" aria-modal="true">
+  <div class="nl-label">📢 공지사항</div>
+  ${notice.title ? `<div class="nl-title">${e(notice.title)}</div>` : ''}
+  <div class="nl-paper">${e(notice.message).split('\n').join('<br>')}</div>
+  <div class="nl-sign">${_noticeLetterDate(notice.updatedAt||notice.id)}<br>${e(NOTICE_SIGN)}</div>
+  <button type="button" class="nl-btn">확인했어요</button></div>`;
+ ov.querySelector('.nl-btn').onclick = ()=>{ ov.remove(); try{ onClose && onClose(); }catch(_){} };
+ document.body.appendChild(ov);
+}
+// v19.66: 관리자 공지 작성 화면 — 강사에게 보일 모양 미리보기(저장 안 함)
+function previewNotice(){
+ const title = document.getElementById('noticeTitle').value.trim();
+ const message = document.getElementById('noticeMsg').value.trim();
+ if(!message){ showToast('공지 내용을 입력해주세요'); return; }
+ _showNoticeLetter({ title, message, updatedAt:new Date().toISOString() });
+}
+
 // 공지 올리기 — 새 id 발급(이전에 확인한 강사도 다시 1회 보게 됨)
 function saveNotice(){
  const title = document.getElementById('noticeTitle').value.trim();
@@ -31504,10 +31542,8 @@ function _maybeShowNoticeOnLogin(teacherName){
   if(localStorage.getItem(seenKey) === String(notice.id)) return; // 이 강사가 이미 확인함
   if(surfacedId === String(notice.id)) return;                    // 이번에 이미 띄움
   surfacedId = String(notice.id);
-  const body = escHtml(notice.message).split('\n').join('<br>');
   const markSeen = ()=> localStorage.setItem(seenKey, String(notice.id));
-  showConfirm({ icon:'📢', title: notice.title || '공지사항', desc: body,
-   okText:'확인', okStyle:'primary', cancelText:'', onOk: markSeen, onCancel: markSeen });
+  _showNoticeLetter(notice, markSeen);   // v19.66: 편지형 공지
  };
  // 1) 즉시: localStorage 캐시로 바로 표시 (랜딩 단계에서 워밍업된 값)
  try{ surface(JSON.parse(localStorage.getItem(NOTICE_KEY)||'{}')); }catch{}
