@@ -13,7 +13,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/iruri/icon-192.png">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://dkfptmzld.github.io/iruri/adjustment-system.html">
-<meta property="og:title" content="수업기록표 정산 시스템 v19.70">
+<meta property="og:title" content="수업기록표 정산 시스템 v19.71">
 <meta property="og:description" content="이루리 실버 아카데미 수업기록표 정산 시스템">
 <meta property="og:image" content="https://dkfptmzld.github.io/iruri/og-image.png">
 <meta property="og:image:type" content="image/png">
@@ -22,12 +22,12 @@
 <meta property="og:site_name" content="이루리 실버 아카데미">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="수업기록표 정산 시스템 v19.70">
+<meta name="twitter:title" content="수업기록표 정산 시스템 v19.71">
 <meta name="twitter:description" content="이루리 실버 아카데미 수업기록표 정산 시스템">
 <meta name="twitter:image" content="https://dkfptmzld.github.io/iruri/og-image.png">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>수업기록표 정산 시스템 v19.70</title>
+<title>수업기록표 정산 시스템 v19.71</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
@@ -2184,6 +2184,12 @@ body.ti-mode #settleAlertPanel, body.ti-mode #srvStatus_settle_m { display:none!
  <div style="width:56px;height:56px;background:linear-gradient(135deg,#C2410C,#B23A1E);border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:26px;">📞</div>
  <div style="font-size:16px;font-weight:700;color:#B23A1E;margin-bottom:8px;">비상연락망</div>
  <div style="font-size:12px;color:#B08070;line-height:1.6;">강사 연락처 · 권한 필요<br>눌러서 바로 전화</div>
+ </div>
+<!-- v19.71: 증명서 발급(재직·퇴직) — 관리자 홈 -->
+ <div role="button" tabindex="0" id="card-doccert" aria-label="증명서 — 재직·퇴직증명서 발급" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" onclick="if(_landingEditMode)return; _goDocCert()" style="background: white; border: 2px solid #C9D8EC; border-radius: 20px; padding: 28px 24px; width: 190px; cursor: pointer; transition: 0.2s; box-shadow: rgba(30,64,120,.1) 0px 4px 16px; transform: none;" onmouseover="this.style.transform='translateY(-6px)';this.style.boxShadow='0 12px 32px rgba(30,64,120,.22)';this.style.borderColor='#2F5D9A';" onmouseout="this.style.transform='none';this.style.boxShadow='0 4px 16px rgba(30,64,120,.1)';this.style.borderColor='#C9D8EC';">
+ <div style="width:56px;height:56px;background:linear-gradient(135deg,#4A78B8,#2F5D9A);border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:26px;">📄</div>
+ <div style="font-size:16px;font-weight:700;color:#1E3A5F;margin-bottom:8px;">증명서</div>
+ <div style="font-size:12px;color:#6B8AA8;line-height:1.6;">재직·퇴직증명서<br>직인 넣어 바로 발급</div>
  </div>
  <div role="button" tabindex="0" id="card-plan" aria-label="계획서 — 소개서·연간·월간·활동일지 작성" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" onclick="if(_landingEditMode)return; _goPlan()" style="background: white; border: 2px solid #BBD9C6; border-radius: 20px; padding: 28px 24px; width: 190px; cursor: pointer; transition: 0.2s; box-shadow: rgba(26,122,80,.1) 0px 4px 16px; transform: none;" onmouseover="this.style.transform='translateY(-6px)';this.style.boxShadow='0 12px 32px rgba(26,122,80,.22)';this.style.borderColor='#1A7A50';" onmouseout="this.style.transform='none';this.style.boxShadow='0 4px 16px rgba(26,122,80,.1)';this.style.borderColor='#BBD9C6';">
  <div style="width:56px;height:56px;background:linear-gradient(135deg,#2E8B57,#1A7A50);border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:26px;">🗓️</div>
@@ -5153,7 +5159,7 @@ const DEFAULT_CENTERS = [];    // v19.39: 실제 센터 목록은 서버에서 �
  * - 정산 계산 3곳(tiUpdateSettleSummary/submitTiData/엑셀): name+region 매칭
  * - 기존 저장 데이터(region 없음)는 이름만으로 fallback → 호환성 유지
  */
-const SYSTEM_VERSION='v19.70';
+const SYSTEM_VERSION='v19.71';
 const BLOCK_MOBILE_ADMIN = false; // 모바일 관리자 모드 차단 (해제: false로 변경)
 const LS_T='settle_t_v4', LS_C='settle_c_v6', LS_CF='settle_cf_v2';
 /**
@@ -22388,7 +22394,7 @@ function _renderLandingCustomCards(){
 }
 /* ═══ 홈 카드 즐겨찾기(별표) — 기기별 저장 · 즐겨찾기는 상단 바로가기 칩으로 ═══ */
 const HOME_FAV_KEY='iruri_home_favs';
-const _FAV_ICON={ 'card-teacher':'✏️','card-myschedule':'🗓️','card-admin':'🛠️','card-cert':'📜','card-emergency':'📞','card-plan':'📋' };
+const _FAV_ICON={ 'card-teacher':'✏️','card-myschedule':'🗓️','card-admin':'🛠️','card-cert':'📜','card-emergency':'📞','card-plan':'📋','card-doccert':'📄' };
 function _getHomeFavs(){ try{ const a=JSON.parse(localStorage.getItem(HOME_FAV_KEY)||'[]'); return Array.isArray(a)?a:[]; }catch(_){ return []; } }
 function _setHomeFavs(a){ try{ localStorage.setItem(HOME_FAV_KEY, JSON.stringify(a)); }catch(_){} }
 function _isFav(key){ return !!key && _getHomeFavs().indexOf(key)>=0; }
@@ -22459,7 +22465,7 @@ function _refreshHomeFavUI(){ try{ _decorateFavStars(); }catch(_){} try{ _render
  *   - 관리자 권한 있으면 입장(안의 카드 전부 열림), 없으면 '권한 요청' 안내.
  *   - 관리자 홈 안의 개별 카드(자격증·비상연락망·커스텀앱)는 별도 잠금 없음. */
 const HOME_TEACHER_CARDS=['card-teacher','card-myschedule','card-plan'];
-const HOME_ADMIN_CARDS=['card-admin','card-cert','card-emergency'];
+const HOME_ADMIN_CARDS=['card-admin','card-cert','card-emergency','card-doccert'];
 let _homeMode='teacher';
 function _canEnterAdminHome(){ try{ return typeof _hasCap==='function' && _hasCap('admin'); }catch(_){ return false; } }
 // 현재 모드에 맞게 카드 표시/숨김 + 색상 테마 + 전환버튼 (커버플로 재배치는 호출측에서)
@@ -22861,11 +22867,237 @@ function _goPlan(mode){
   ov.innerHTML='<div style="height:48px;flex-shrink:0;background:#fff;border-bottom:1px solid #E3E1D8;display:flex;align-items:center;justify-content:space-between;padding:0 14px;">'
    +'<span style="font-size:14px;font-weight:800;color:#12603E;display:flex;align-items:center;gap:7px;">🗓️ 계획서</span>'
    +'<button onclick="_closePlan()" aria-label="닫기" style="border:0;background:#f0f0eb;border-radius:9px;width:36px;height:36px;font-size:16px;cursor:pointer;color:#555;">✕</button></div>'
-   +'<iframe id="planAppFrame" src="recreation-plan.html?v=19.70'+_pm+'&t='+Date.now()+'" style="flex:1;width:100%;border:0;display:block;" allow="fullscreen"></iframe>';
+   +'<iframe id="planAppFrame" src="recreation-plan.html?v=19.71'+_pm+'&t='+Date.now()+'" style="flex:1;width:100%;border:0;display:block;" allow="fullscreen"></iframe>';
   document.body.appendChild(ov);
- } else { ov.style.display='flex'; const _pu='recreation-plan.html?v=19.70'+_pm+'&t='+Date.now(); try{ const f=document.getElementById('planAppFrame'); if(f&&f.contentWindow){ f.contentWindow.location.replace(_pu); } else if(f){ f.src=_pu; } }catch(_){ try{ document.getElementById('planAppFrame').src=_pu; }catch(__){} } }
+ } else { ov.style.display='flex'; const _pu='recreation-plan.html?v=19.71'+_pm+'&t='+Date.now(); try{ const f=document.getElementById('planAppFrame'); if(f&&f.contentWindow){ f.contentWindow.location.replace(_pu); } else if(f){ f.src=_pu; } }catch(_){ try{ document.getElementById('planAppFrame').src=_pu; }catch(__){} } }
  try{ document.body.style.overflow='hidden'; }catch(_){}
 }
+/* ═══ v19.71: 증명서 발급(재직·퇴직) — 관리자 홈 카드 ═══
+ *  - 양식: A 표 기본형(A4 1쪽). 강사를 고르면 이름·연락처·입사일 자동, 나머지는 직접 입력
+ *  - 회사 정보: 설정 'certCompany'(전 기기 공유). 직인 이미지: 설정 'priv_certSeal' — 'priv_' 키는 관리자만 읽기(RLS)
+ *  - 발급 대장: 설정 'priv_certLog' (문서번호·종류·이름·용도·발급일만, 생년월일·주소는 저장 안 함)
+ *  - 인쇄 창에서 'PDF로 저장'을 고르면 PDF 파일로 받을 수 있음 */
+// 회사 정보(사업자번호·주소 등)는 코드에 두지 않음 — 서버 설정 certCompany에서 불러오고, 화면에서 고쳐 저장
+const DC_COMPANY_DEFAULT = { name:'', bizNo:'', addr1:'', addr2:'', tel:'', ceo:'' };
+let _dcState = { company:null, seal:'', log:[], loaded:false };
+function _dcE(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function _dcYmd(v){ const m=String(v||'').match(/(\d{4})\D{0,3}(\d{1,2})\D{0,3}(\d{1,2})/); return m?{y:+m[1],m:+m[2],d:+m[3]}:null; }
+function _dcDateKo(v){ const d=_dcYmd(v); return d?`${d.y}년 ${d.m}월 ${d.d}일`:''; }
+function _dcToday(){ const t=new Date(); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`; }
+function _dcSpan(a,b){ // 기간(꽉 찬 달 기준) → '1년 2개월' / '2개월' / '1개월 미만'
+ const s=_dcYmd(a), e=_dcYmd(b); if(!s||!e) return '';
+ let mo=(e.y-s.y)*12+(e.m-s.m); if(e.d<s.d) mo--; if(mo<0) return '';
+ if(mo===0) return '1개월 미만';
+ const y=Math.floor(mo/12), m=mo%12; return (y?y+'년 ':'')+(m?m+'개월':'').trim();
+}
+function _dcBirth(v){ const s=String(v||'').replace(/\D/g,'');
+ if(s.length===6){ const yy=+s.slice(0,2); const y=(yy>((new Date().getFullYear()%100)+1)?1900:2000)+yy; return `${y}. ${+s.slice(2,4)}. ${+s.slice(4,6)}.`; }
+ if(s.length===8) return `${s.slice(0,4)}. ${+s.slice(4,6)}. ${+s.slice(6,8)}.`;
+ return String(v||''); }
+
+async function _dcLoad(){
+ try{ const c=JSON.parse(localStorage.getItem('iruri_cert_company')||'null'); if(c) _dcState.company=c; }catch(_){}
+ try{
+  const r=await gasGet({action:'getSystemSettings'});
+  if(r && r.ok && r.data){
+   const pj=k=>{ const v=r.data[k]; if(v==null||v==='') return null; try{ return JSON.parse(v); }catch(_){ return v; } };
+   const c=pj('certCompany'); if(c && typeof c==='object'){ _dcState.company=c; try{ localStorage.setItem('iruri_cert_company', JSON.stringify(c)); }catch(_){} }
+   const s=r.data['priv_certSeal']; if(typeof s==='string' && /^data:image\//.test(s)) _dcState.seal=s;
+   const l=pj('priv_certLog'); if(Array.isArray(l)) _dcState.log=l;
+  }
+ }catch(_){}
+ if(!_dcState.company) _dcState.company={...DC_COMPANY_DEFAULT};
+ _dcState.loaded=true;
+}
+function _dcNextNo(year){ const ns=(_dcState.log||[]).filter(x=>String(x.no||'').startsWith(year+'-')).map(x=>parseInt(String(x.no).split('-')[1])||0); return year+'-'+((ns.length?Math.max(...ns):0)+1); }
+
+function _goDocCert(){
+ if(!_hasCap('admin')){
+  showConfirm({icon:'🔒',title:'관리자 권한이 없어요',desc:'증명서 발급은 관리자만 할 수 있어요.<br><small style="color:var(--text3)">박기남 관리자에게 권한을 요청하세요.</small>',okText:'확인',okStyle:'primary',cancelText:'',onOk:()=>{}});
+  const cc=document.getElementById('confirmCancelBtn'); if(cc) cc.style.display='none';
+  return;
+ }
+ let ov=document.getElementById('docCertOverlay');
+ if(!ov){
+  ov=document.createElement('div'); ov.id='docCertOverlay';
+  ov.innerHTML=`<style>
+#docCertOverlay{position:fixed;inset:0;z-index:100000;background:#EEECE6;display:flex;flex-direction:column;font-family:inherit}
+#docCertOverlay .dc-top{height:48px;flex-shrink:0;background:#fff;border-bottom:1px solid #E3E1D8;display:flex;align-items:center;justify-content:space-between;padding:0 14px}
+#docCertOverlay .dc-body{flex:1;display:flex;gap:16px;padding:16px;overflow:hidden}
+#docCertOverlay .dc-form{width:380px;flex:none;overflow:auto;background:#fff;border:1px solid #E3E1D8;border-radius:14px;padding:16px}
+#docCertOverlay .dc-prev{flex:1;overflow:auto;display:flex;justify-content:center;align-items:flex-start}
+#docCertOverlay .dc-paper{width:794px;height:1123px;flex:none;transform-origin:top center;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.15)}
+#docCertOverlay .dc-paper iframe{width:794px;height:1123px;border:0;display:block}
+#docCertOverlay label{display:block;font-size:12px;font-weight:700;color:#5C574D;margin:10px 0 4px}
+#docCertOverlay input,#docCertOverlay select{width:100%;height:36px;border:1.5px solid #E2E0D8;border-radius:8px;padding:0 10px;font:inherit;font-size:13px;box-sizing:border-box;background:#fff}
+#docCertOverlay .dc-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#docCertOverlay .dc-seg{display:flex;gap:6px}#docCertOverlay .dc-seg button{flex:1;height:38px;border-radius:9px;border:1.5px solid #CFE5D7;background:#fff;font:inherit;font-weight:700;color:#1A7A50;cursor:pointer}
+#docCertOverlay .dc-seg button.on{background:#1A7A50;color:#fff;border-color:#1A7A50}
+#docCertOverlay details{margin-top:12px;border:1px solid #EEE9DC;border-radius:10px;padding:8px 10px}#docCertOverlay summary{font-size:12.5px;font-weight:800;color:#5C574D;cursor:pointer}
+#docCertOverlay .dc-btn{height:42px;border:0;border-radius:10px;font:inherit;font-weight:800;font-size:14px;cursor:pointer}
+#docCertOverlay .dc-hint{font-size:11px;color:#9B9888;margin-top:3px;line-height:1.5}
+#docCertOverlay .dc-log{font-size:12px;border-collapse:collapse;width:100%}#docCertOverlay .dc-log td{border-bottom:1px solid #F0EDE4;padding:5px 3px}
+@media(max-width:600px){#docCertOverlay .dc-body{flex-direction:column;overflow:auto;padding:10px}#docCertOverlay .dc-form{width:auto;overflow:visible}#docCertOverlay .dc-prev{overflow:visible;min-height:0}}
+</style>
+<div class="dc-top"><span style="font-size:14px;font-weight:800;color:#12603E;">📄 증명서 발급</span>
+ <button onclick="_closeDocCert()" aria-label="닫기" style="border:0;background:#f0f0eb;border-radius:9px;width:36px;height:36px;font-size:16px;cursor:pointer;color:#555;">✕</button></div>
+<div class="dc-body">
+ <div class="dc-form">
+  <div class="dc-seg"><button type="button" data-k="j" class="on" onclick="_dcSetKind('j')">재직증명서</button><button type="button" data-k="t" onclick="_dcSetKind('t')">퇴직증명서</button></div>
+  <label>강사 선택</label><select id="dc-pick" onchange="_dcPick(this.value)"><option value="">— 강사를 고르면 자동으로 채워져요 —</option></select>
+  <div class="dc-2"><div><label>성명</label><input id="dc-name"></div><div><label>생년월일</label><input id="dc-birth" placeholder="예) 900101"></div></div>
+  <label>주소</label><input id="dc-addr">
+  <label>연락처</label><input id="dc-phone">
+  <div class="dc-2"><div><label>직위</label><input id="dc-pos" value="강사"></div><div><label>담당업무</label><input id="dc-duty" value="시니어 레크리에이션 강의"></div></div>
+  <div class="dc-2"><div><label id="dc-start-l">재직 시작일</label><input id="dc-start" type="date"></div><div class="dc-tonly" style="display:none"><label>퇴직일</label><input id="dc-end" type="date"></div></div>
+  <label>근무형태</label><input id="dc-type" value="위촉 강사 (사업소득)">
+  <div class="dc-jonly"><label>근무지</label><input id="dc-place" value="센터 출강 (경기·서울·인천 지역)"></div>
+  <div class="dc-tonly" style="display:none"><label>퇴직사유 <span style="font-weight:400;color:#9B9888">(본인이 원할 때만)</span></label><select id="dc-reason"><option value="">적지 않음</option><option>개인 사정</option><option>계약 만료</option><option value="기타">기타(직접 입력)</option></select><input id="dc-reason2" placeholder="기타 사유" style="margin-top:6px;display:none"></div>
+  <label>용도</label><input id="dc-use" placeholder="예) 기관 제출용">
+  <div class="dc-2"><div><label>발급일</label><input id="dc-date" type="date"></div><div><label>문서번호</label><input id="dc-no"></div></div>
+  <label style="display:flex;align-items:center;gap:8px;margin-top:12px;"><input id="dc-seal-on" type="checkbox" checked style="width:18px;height:18px;"> 직인 넣기 <span id="dc-seal-st" style="font-weight:400;color:#9B9888"></span></label>
+  <details><summary>🏢 회사 정보 · 직인 이미지</summary>
+   <label>상호</label><input id="dc-c-name"><label>사업자등록번호</label><input id="dc-c-biz">
+   <label>주소 (1줄)</label><input id="dc-c-addr1"><label>주소 (2줄, 선택)</label><input id="dc-c-addr2">
+   <div class="dc-2"><div><label>전화번호</label><input id="dc-c-tel"></div><div><label>대표자</label><input id="dc-c-ceo"></div></div>
+   <button type="button" class="dc-btn" style="width:100%;margin-top:10px;background:#F0F7F2;color:#1A7A50;" onclick="_dcSaveCompany()">회사 정보 저장</button>
+   <label>직인 이미지 (배경이 투명한 PNG 권장)</label><input id="dc-seal-file" type="file" accept="image/*" onchange="_dcUploadSeal(this)" style="height:auto;padding:6px;">
+   <div class="dc-hint">직인은 관리자만 볼 수 있는 곳에 저장돼요.</div>
+  </details>
+  <div style="display:flex;gap:8px;margin-top:14px;"><button type="button" class="dc-btn" style="flex:1;background:#1A7A50;color:#fff;" onclick="_dcPrint()">🖨️ 인쇄 · PDF 저장</button></div>
+  <div class="dc-hint">인쇄 창에서 대상(프린터)을 'PDF로 저장'으로 고르면 PDF 파일로 받아요. 인쇄하면 발급 대장에 기록돼요.</div>
+  <details><summary>📒 발급 대장</summary><div id="dc-log"></div></details>
+ </div>
+ <div class="dc-prev"><div class="dc-paper" id="dc-paper"><iframe id="dc-frame" title="증명서 미리보기"></iframe></div></div>
+</div>`;
+  document.body.appendChild(ov);
+  ov.querySelectorAll('input,select').forEach(el=>{ if(el.id!=='dc-seal-file') el.addEventListener('input', _dcRender); });
+  document.getElementById('dc-reason').addEventListener('change', e=>{ document.getElementById('dc-reason2').style.display = e.target.value==='기타'?'':'none'; _dcRender(); });
+  window.addEventListener('resize', _dcFit);
+ }
+ ov.style.display='flex';
+ try{ document.body.style.overflow='hidden'; }catch(_){}
+ _dcFillPicker();
+ if(!document.getElementById('dc-date').value) document.getElementById('dc-date').value=_dcToday();
+ _dcLoad().then(()=>{ _dcFillCompany(); const no=document.getElementById('dc-no'); if(!no.value) no.value=_dcNextNo(new Date().getFullYear()); _dcRenderLog(); _dcRender(); });
+ _dcRender();
+}
+function _closeDocCert(){ const ov=document.getElementById('docCertOverlay'); if(ov) ov.style.display='none'; try{ document.body.style.overflow=''; }catch(_){} }
+let _dcKind='j';
+function _dcSetKind(k){ _dcKind=k; const ov=document.getElementById('docCertOverlay');
+ ov.querySelectorAll('.dc-seg button').forEach(b=>b.classList.toggle('on', b.dataset.k===k));
+ ov.querySelectorAll('.dc-tonly').forEach(e=>e.style.display=(k==='t')?'':'none');
+ ov.querySelectorAll('.dc-jonly').forEach(e=>e.style.display=(k==='j')?'':'none');
+ document.getElementById('dc-start-l').textContent = k==='t'?'근무 시작일':'재직 시작일';
+ _dcRender(); }
+function _dcFillPicker(){ const sel=document.getElementById('dc-pick'); if(!sel) return; const cur=sel.value;
+ const ts=((typeof DB!=='undefined'&&Array.isArray(DB.teachers))?DB.teachers:[]).filter(t=>t&&t.name).map(t=>t.name).sort((a,b)=>a.localeCompare(b,'ko'));
+ sel.innerHTML='<option value="">— 강사를 고르면 자동으로 채워져요 —</option>'+ts.map(n=>`<option value="${_dcE(n)}">${_dcE(n)}</option>`).join('');
+ sel.value=cur; }
+function _dcPick(name){ const t=((typeof DB!=='undefined'&&Array.isArray(DB.teachers))?DB.teachers:[]).find(x=>x.name===name); if(!t) return;
+ const g=id=>document.getElementById(id);
+ g('dc-name').value=t.name||''; g('dc-phone').value=String(t.phone||'').trim();
+ const h=_dcYmd(t.hireDate); g('dc-start').value = h?`${h.y}-${String(h.m).padStart(2,'0')}-${String(h.d).padStart(2,'0')}`:'';
+ g('dc-birth').value=''; g('dc-addr').value=''; g('dc-use').value='';
+ _dcRender(); }
+function _dcFillCompany(){ const c=_dcState.company||DC_COMPANY_DEFAULT, g=id=>document.getElementById(id);
+ g('dc-c-name').value=c.name||''; g('dc-c-biz').value=c.bizNo||''; g('dc-c-addr1').value=c.addr1||''; g('dc-c-addr2').value=c.addr2||''; g('dc-c-tel').value=c.tel||''; g('dc-c-ceo').value=c.ceo||'';
+ const st=g('dc-seal-st'); if(st) st.textContent=_dcState.seal?'(등록됨)':'(직인 이미지 없음 — 아래에서 등록)'; }
+function _dcCompanyFromForm(){ const g=id=>(document.getElementById(id)?.value||'').trim();
+ return { name:g('dc-c-name'), bizNo:g('dc-c-biz'), addr1:g('dc-c-addr1'), addr2:g('dc-c-addr2'), tel:g('dc-c-tel'), ceo:g('dc-c-ceo') }; }
+function _dcSaveCompany(){ const c=_dcCompanyFromForm(); _dcState.company=c; try{ localStorage.setItem('iruri_cert_company', JSON.stringify(c)); }catch(_){}
+ gasPost({action:'saveSystemSettings', settings:{ certCompany: JSON.stringify(c) }}).then(()=>showToast('회사 정보를 저장했어요')).catch(()=>showToast('⚠ 서버 저장 실패 — 이 기기에만 저장됐어요'));
+ _dcRender(); }
+function _dcUploadSeal(inp){ const f=inp.files&&inp.files[0]; if(!f) return;
+ if(f.size>600*1024){ showToast('직인 이미지가 너무 커요 (600KB 이하)'); inp.value=''; return; }
+ const rd=new FileReader(); rd.onload=()=>{ const url=String(rd.result||''); if(!/^data:image\//.test(url)){ showToast('이미지 파일만 올릴 수 있어요'); return; }
+  _dcState.seal=url; _dcFillCompany(); _dcRender();
+  gasPost({action:'saveSystemSettings', settings:{ priv_certSeal: url }}).then(()=>showToast('직인을 저장했어요')).catch(()=>showToast('⚠ 직인 서버 저장 실패'));
+ }; rd.readAsDataURL(f); inp.value=''; }
+function _dcData(){ const g=id=>(document.getElementById(id)?.value||'').trim();
+ const reason = g('dc-reason')==='기타' ? (g('dc-reason2')||'기타') : g('dc-reason');
+ return { kind:_dcKind, name:g('dc-name'), birth:_dcBirth(g('dc-birth')), addr:g('dc-addr'), phone:g('dc-phone'), pos:g('dc-pos'), duty:g('dc-duty'),
+  start:g('dc-start'), end:g('dc-end'), type:g('dc-type'), place:g('dc-place'), reason, use:g('dc-use'), date:g('dc-date')||_dcToday(), no:g('dc-no'),
+  seal: document.getElementById('dc-seal-on')?.checked ? _dcState.seal : '', company:_dcCompanyFromForm() }; }
+function _dcHTML(d){
+ const E=_dcE, c=d.company||DC_COMPANY_DEFAULT, T=d.kind==='t';
+ const per = T ? `${_dcDateKo(d.start)||'&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;년 &nbsp;&nbsp;&nbsp;월 &nbsp;&nbsp;&nbsp;일'} ~ ${_dcDateKo(d.end)||'&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;년 &nbsp;&nbsp;&nbsp;월 &nbsp;&nbsp;&nbsp;일'}${(d.start&&d.end&&_dcSpan(d.start,d.end))?` &nbsp;( ${E(_dcSpan(d.start,d.end))} )`:''}`
+                 : `${_dcDateKo(d.start)||'&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;년 &nbsp;&nbsp;&nbsp;월 &nbsp;&nbsp;&nbsp;일'} ~ 현재${(d.start&&_dcSpan(d.start,d.date))?` &nbsp;( ${E(_dcSpan(d.start,d.date))} )`:''}`;
+ const rows = T ? `
+  <tr><th>근무기간</th><td colspan="3">${per}</td></tr>
+  <tr><th>퇴직일</th><td colspan="3">${E(_dcDateKo(d.end))}</td></tr>
+  <tr><th>근무형태</th><td colspan="3">${E(d.type)}</td></tr>
+  <tr><th>퇴직사유</th><td colspan="3">${E(d.reason)}</td></tr>` : `
+  <tr><th>재직기간</th><td colspan="3">${per}</td></tr>
+  <tr><th>근무형태</th><td colspan="3">${E(d.type)}</td></tr>
+  <tr><th>근무지</th><td colspan="3">${E(d.place)}</td></tr>`;
+ const nRows = T?6:5;
+ const seal = d.seal ? `<img class="sealimg" src="${E(d.seal)}" alt="직인">` : '';
+ return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${T?'퇴직':'재직'}증명서_${E(d.name)}</title><style>
+@page{size:A4;margin:0}*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:210mm;height:297mm;background:#fff}body{font-family:'Noto Serif KR','Nanum Myeongjo','NanumMyeongjo','AppleMyungjo','Batang',serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:210mm;height:297mm;padding:20mm 20mm 16mm;position:relative;overflow:hidden}
+.docno{font-size:10.5pt;color:#333}
+h1{font-size:28pt;font-weight:800;text-align:center;letter-spacing:18px;margin:10mm 0 9mm;padding-left:18px}
+table{width:100%;border-collapse:collapse;font-size:11.5pt;border:2px solid #111}
+th,td{border:1px solid #333;padding:7px 10px;height:11.5mm;vertical-align:middle}
+th{background:#F4F3EF;font-weight:700;width:30mm;text-align:center;letter-spacing:2px}
+th.grp{width:18mm;writing-mode:vertical-rl;text-orientation:upright;letter-spacing:6px;font-size:12pt}
+.state{font-size:14pt;text-align:center;margin:9mm 0 6mm;line-height:1.8}
+.date{text-align:center;font-size:13pt;letter-spacing:4px;margin-bottom:7mm}
+.co{margin-left:auto;width:120mm;font-size:12pt;line-height:2}
+.co .r{display:flex}.co .k{width:40mm;letter-spacing:1px;white-space:nowrap}.co .v{flex:1}.co .big{font-size:15pt;font-weight:800}
+.sealwrap{position:relative;display:inline-block;margin-left:11mm;font-size:11pt;color:#333;vertical-align:middle}
+.sealimg{position:absolute;left:50%;top:50%;width:21mm;height:21mm;object-fit:contain;transform:translate(-50%,-50%) rotate(-4deg);opacity:.9}
+.note{position:absolute;left:20mm;right:20mm;bottom:14mm;font-size:9pt;color:#666;border-top:1px solid #ccc;padding-top:6px;line-height:1.6}
+</style></head><body><div class="page">
+ <div class="docno">문서번호 : 제 ${E(d.no)||'&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'} 호</div>
+ <h1>${T?'퇴직증명서':'재직증명서'}</h1>
+ <table>
+  <tr><th class="grp" rowspan="3">인적사항</th><th>성 명</th><td style="width:52mm;font-size:12.5pt;font-weight:700;letter-spacing:3px">${E(d.name)}</td><th>생년월일</th><td>${E(d.birth)}</td></tr>
+  <tr><th>주 소</th><td colspan="3">${E(d.addr)}</td></tr>
+  <tr><th>연락처</th><td colspan="3">${E(d.phone)}</td></tr>
+  <tr><th class="grp" rowspan="${nRows}">${T?'근무사항':'재직사항'}</th><th>소 속</th><td colspan="3">${E(c.name)}</td></tr>
+  <tr><th>직 위</th><td style="width:52mm">${E(d.pos)}</td><th>담당업무</th><td>${E(d.duty)}</td></tr>
+  ${rows}
+  <tr><th colspan="2">용 도</th><td colspan="3">${E(d.use)}</td></tr>
+ </table>
+ <div class="state">${T?'위 사람은 위 기간 동안 본 기관에 근무하였음을 증명합니다.':'위 사람은 현재 본 기관에 재직하고 있음을 증명합니다.'}</div>
+ <div class="date">${E(_dcDateKo(d.date))}</div>
+ <div class="co">
+  <div class="r"><span class="k">상 호</span><span class="v big">${E(c.name)}</span></div>
+  <div class="r"><span class="k">사업자등록번호</span><span class="v">${E(c.bizNo)}</span></div>
+  <div class="r"><span class="k">주 소</span><span class="v" style="line-height:1.5;padding:1.5mm 0;font-size:11pt">${E(c.addr1)}${c.addr2?'<br>'+E(c.addr2):''}</span></div>
+  <div class="r"><span class="k">전화번호</span><span class="v">${E(c.tel)}</span></div>
+  <div class="r"><span class="k">대 표 자</span><span class="v big">${E(String(c.ceo||'').split('').join(' '))} <span class="sealwrap">(인)${seal}</span></span></div>
+ </div>
+ <div class="note">※ 본 증명서는 발급일 기준으로 작성되었으며, 직인이 없는 경우 효력이 없습니다.<br>${T?'※ 퇴직사유 등은 본인이 요청한 사항만 적습니다.':'※ 발급 대장 기록 후 발급합니다.'}</div>
+</div></body></html>`;
+}
+function _dcRender(){ const f=document.getElementById('dc-frame'); if(!f) return; f.srcdoc=_dcHTML(_dcData()); _dcFit(); }
+function _dcFit(){ const p=document.getElementById('dc-paper'), box=p&&p.parentElement; if(!p||!box) return;
+ const w=box.clientWidth-8; const s=Math.min(1, w/794); p.style.transform=`scale(${s})`; p.style.marginBottom=`${(s-1)*1123}px`; }
+function _dcPrint(){
+ const d=_dcData();
+ if(!d.name){ showToast('성명을 입력해 주세요'); return; }
+ let pf=document.getElementById('dc-print-frame');
+ if(pf) pf.remove();
+ pf=document.createElement('iframe'); pf.id='dc-print-frame'; pf.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+ document.body.appendChild(pf);
+ pf.onload=()=>{ setTimeout(()=>{ try{ pf.contentWindow.focus(); pf.contentWindow.print(); }catch(e){ showToast('인쇄를 열지 못했어요'); } }, 250); };
+ pf.srcdoc=_dcHTML(d);
+ // 발급 대장 기록(개인정보 최소: 생년월일·주소 저장 안 함)
+ const rec={ no:d.no, kind:d.kind==='t'?'퇴직':'재직', name:d.name, use:d.use, date:d.date, at:new Date().toISOString(), by:(typeof _currentUser==='function'?_currentUser():'') };
+ const log=(_dcState.log||[]).filter(x=>!(x.no===rec.no && x.name===rec.name && x.kind===rec.kind)); log.push(rec);
+ _dcState.log=log.slice(-500);
+ gasPost({action:'saveSystemSettings', settings:{ priv_certLog: JSON.stringify(_dcState.log) }}).catch(()=>{});
+ _dcRenderLog();
+ const yr=(_dcYmd(d.date)||{y:new Date().getFullYear()}).y; const no=document.getElementById('dc-no'); if(no && no.value===d.no) no.value=_dcNextNo(yr);
+}
+function _dcRenderLog(){ const el=document.getElementById('dc-log'); if(!el) return; const L=(_dcState.log||[]).slice().reverse();
+ el.innerHTML = L.length ? `<table class="dc-log">${L.map(x=>`<tr><td>제 ${_dcE(x.no)}호</td><td>${_dcE(x.kind)}</td><td><b>${_dcE(x.name)}</b></td><td>${_dcE(x.use)}</td><td style="color:#9B9888">${_dcE(x.date)}</td></tr>`).join('')}</table>`
+  : '<div class="dc-hint">아직 발급 기록이 없어요.</div>'; }
+
 function _closePlan(){ const ov=document.getElementById('planAppOverlay'); if(ov) ov.style.display='none'; try{ document.body.style.overflow=''; }catch(_){} }
 // v15.41: 랜딩 카드는 항상 표시. 권한 없는 서비스는 클릭 시 안내 팝업으로 차단(showAdminLogin/_goCert/_clickCustomCard).
 //         카드 숨김을 없애 캐러셀 빈 슬롯/점 문제도 제거. 마스터에게만 권한관리 버튼 노출.
