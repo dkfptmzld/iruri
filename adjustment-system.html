@@ -13,7 +13,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/iruri/icon-192.png">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://dkfptmzld.github.io/iruri/adjustment-system.html">
-<meta property="og:title" content="수업기록표 정산 시스템 v19.75">
+<meta property="og:title" content="수업기록표 정산 시스템 v19.76">
 <meta property="og:description" content="이루리 실버 아카데미 수업기록표 정산 시스템">
 <meta property="og:image" content="https://dkfptmzld.github.io/iruri/og-image.png">
 <meta property="og:image:type" content="image/png">
@@ -22,12 +22,12 @@
 <meta property="og:site_name" content="이루리 실버 아카데미">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="수업기록표 정산 시스템 v19.75">
+<meta name="twitter:title" content="수업기록표 정산 시스템 v19.76">
 <meta name="twitter:description" content="이루리 실버 아카데미 수업기록표 정산 시스템">
 <meta name="twitter:image" content="https://dkfptmzld.github.io/iruri/og-image.png">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>수업기록표 정산 시스템 v19.75</title>
+<title>수업기록표 정산 시스템 v19.76</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
@@ -5159,7 +5159,7 @@ const DEFAULT_CENTERS = [];    // v19.39: 실제 센터 목록은 서버에서 �
  * - 정산 계산 3곳(tiUpdateSettleSummary/submitTiData/엑셀): name+region 매칭
  * - 기존 저장 데이터(region 없음)는 이름만으로 fallback → 호환성 유지
  */
-const SYSTEM_VERSION='v19.75';
+const SYSTEM_VERSION='v19.76';
 const BLOCK_MOBILE_ADMIN = false; // 모바일 관리자 모드 차단 (해제: false로 변경)
 const LS_T='settle_t_v4', LS_C='settle_c_v6', LS_CF='settle_cf_v2';
 /**
@@ -9729,6 +9729,42 @@ function _rpApply(){
 }
 
 /* v19.75: 제출본 연·월 바꾸기 (관리자) — 강사가 연도를 잘못 고르고 낸 기록표를 맞는 달로 옮김 */
+/* v19.76: 다른 해·달로 옮길 때 날짜를 새 달 달력으로 다시 맞춤.
+ *  출석 칸은 '그 달의 몇째 주' 자리 그대로 둔다(강사가 본 표의 같은 칸 = 같은 주). 날짜 숫자만 새 달 것으로 바뀜.
+ *  새 달에 그 주·요일이 없는 칸에 찍힌 O/△는 옮길 수 없어 빼고 알려 준다(수업 횟수·금액 다시 계산). */
+function _rpRemapDates(rec, y, m){
+ const nd=calcDatesForMonth(y,m), W=_weeksInMonth(y,m);
+ const oldD={}; (rec.dayGroups||[]).forEach(g=>{ if(g&&g.day) oldD[g.day]=Array.isArray(g.dates)?g.dates:[]; });
+ const isMark=v=>v==='O'||v==='o'||v==='△';
+ const lost=[], used={};
+ const lessons=(rec.lessons||[]).map(l=>{
+  const a=Array.isArray(l.attend)?l.attend:[], newD=nd[l.day]||[];
+  const na=Array.from({length:W},(_,k)=>a[k]||'');
+  a.forEach((v,k)=>{ if(!v) return;
+   if(k>=W || newD[k]==null){ if(isMark(v)) lost.push({ day:l.day, center:l.center||'', date:(oldD[l.day]||[])[k]||null }); if(k<W) na[k]=''; }
+   else if(isMark(v)){ (used[l.day]=used[l.day]||new Set()).add(k); } });
+  const count=na.filter(v=>v==='O'||v==='o').length, triCount=na.filter(v=>v==='△').length;
+  const o=Object.assign({}, l, { attend:na, count, triCount });
+  if(count!==(Number(l.count)||0) && Number(l.feePer)>0) o.total=Number(l.feePer)*count;
+  return o; });
+ const dayGroups=(rec.dayGroups||[]).map(g=>Object.assign({}, g, { dates:(nd[g.day]||Array(W).fill(null)).slice() }));
+ const changes=Object.keys(used).sort((p,q)=>DAYS_ORDER.indexOf(p)-DAYS_ORDER.indexOf(q)).map(d=>{ const ks=[...used[d]].sort((p,q)=>p-q);
+  return { day:d, from:ks.map(k=>(oldD[d]||[])[k]).filter(v=>v!=null), to:ks.map(k=>nd[d][k]) }; });
+ const out=Object.assign({}, rec, { lessons, dayGroups });
+ if(lost.length){ ['totalSum','pretax','profit','finalPay'].forEach(k=>delete out[k]); }   // 금액은 불러올 때 다시 계산
+ return { rec:out, lost, changes };
+}
+function _rpMovePreview(i){
+ const x=_rpRows[i], el=document.getElementById('rpMvPrev'); if(!x||!el) return;
+ const y=parseInt(document.getElementById('rpMvY')?.value)||0, m=parseInt(document.getElementById('rpMvM')?.value)||0;
+ const mm=String(_rpYm).match(/(\d+)년\s*(\d+)월/);
+ if(!y||!m||(mm && +mm[1]===y && +mm[2]===m)){ el.innerHTML=''; return; }
+ const r=_rpRemapDates(x.h||{}, y, m);
+ const rows=r.changes.map(c=>{ const same=c.from.join()===c.to.join();
+  return `<div style="display:flex;gap:8px;padding:3px 0;"><b style="width:18px;">${escH(c.day)}</b><span style="color:var(--text3);">${c.from.join('·')}일</span><span>→</span><b style="color:${same?'var(--text2)':'#1A7A50'};">${c.to.join('·')}일</b></div>`; }).join('');
+ const lost=r.lost.length?`<div style="margin-top:8px;color:#B91C1C;background:#FEE2E2;border-radius:8px;padding:7px 10px;line-height:1.5;">⚠️ ${y}년 ${m}월에는 없는 날짜 칸이라 빠지는 수업 <b>${r.lost.length}회</b>:<br>${r.lost.map(l=>`${escH(l.day)} ${escH(l.center)}${l.date?` (${l.date}일)`:''}`).join(', ')}<br>옮긴 뒤 정산에서 직접 확인해 주세요.</div>`:'';
+ el.innerHTML=`<div style="font-size:12px;font-weight:700;color:var(--text2);margin-bottom:4px;">수업한 날짜가 이렇게 바뀌어요 (같은 주·같은 요일)</div><div style="font-size:13px;">${rows||'<span style="color:var(--text3);">출석 표시가 없어요</span>'}</div>${lost}`;
+}
 function _rpMoveOpen(i){
  const x=_rpRows[i]; if(!x) return;
  if(!_sbMode()){ showToast('⚠️ 이 기능은 Supabase 모드에서만 돼요'); return; }
@@ -9745,15 +9781,17 @@ function _rpMoveOpen(i){
   <div style="font-size:16px;font-weight:800;margin-bottom:6px;">📅 연·월 바꾸기</div>
   <div style="font-size:13px;color:var(--text2);line-height:1.6;"><b>${escH(x.name)}</b> 선생님의 <b>${escH(_rpYm)}</b> 제출본을 아래 달로 옮겨요.</div>
   <div style="display:flex;gap:8px;margin:14px 0;align-items:center;">
-   <select id="rpMvY" style="height:36px;border:1px solid var(--border);border-radius:8px;padding:0 8px;font-size:15px;">${ys.map(v=>`<option value="${v}" ${v===y?'selected':''}>${v}년</option>`).join('')}</select>
-   <select id="rpMvM" style="height:36px;border:1px solid var(--border);border-radius:8px;padding:0 8px;font-size:15px;">${Array.from({length:12},(_,k)=>k+1).map(v=>`<option value="${v}" ${v===m?'selected':''}>${v}월</option>`).join('')}</select>
+   <select id="rpMvY" onchange="_rpMovePreview(${i})" style="height:36px;border:1px solid var(--border);border-radius:8px;padding:0 8px;font-size:15px;">${ys.map(v=>`<option value="${v}" ${v===y?'selected':''}>${v}년</option>`).join('')}</select>
+   <select id="rpMvM" onchange="_rpMovePreview(${i})" style="height:36px;border:1px solid var(--border);border-radius:8px;padding:0 8px;font-size:15px;">${Array.from({length:12},(_,k)=>k+1).map(v=>`<option value="${v}" ${v===m?'selected':''}>${v}월</option>`).join('')}</select>
   </div>
-  <div style="font-size:12px;color:#92400E;background:#FEF3C7;border-radius:8px;padding:8px 10px;line-height:1.55;">옛 달 정산에 이 선생님이 들어 있으면 거기서 빠져요.<br>연도가 바뀌면 요일이 달라질 수 있으니, 불러온 뒤 <b>출석(O/X) 날짜</b>를 한 번 확인해 주세요.</div>
+  <div id="rpMvPrev" style="background:#F7F6F2;border-radius:8px;padding:8px 10px;margin-bottom:10px;max-height:40vh;overflow:auto;"></div>
+  <div style="font-size:12px;color:#92400E;background:#FEF3C7;border-radius:8px;padding:8px 10px;line-height:1.55;">표의 <b>같은 칸(같은 주·같은 요일)</b>은 그대로 두고 날짜 숫자만 새 달 달력으로 바꿔요.<br>옛 달 정산에 이 선생님이 들어 있으면 거기서 빠져요.</div>
   <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end;">
    <button class="btn" onclick="document.getElementById('rpMoveDlg').remove()">취소</button>
    <button class="btn primary" id="rpMvOk" onclick="_rpMoveDo(${i})">옮기기</button>
   </div></div>`;
  document.body.appendChild(d);
+ _rpMovePreview(i);
 }
 async function _rpMoveDo(i){
  const x=_rpRows[i]; if(!x) return;
@@ -9766,13 +9804,14 @@ async function _rpMoveDo(i){
  let r; try{ r=await gasPost({ action:'moveSubmissionMonth', teacher:x.name, fromYm:from, toYm:to }); }catch(e){ r={ ok:false, message:String(e&&e.message||e) }; }
  if(!r || !r.ok){ if(btn){ btn.disabled=false; btn.textContent='옮기기'; } showToast('❌ 옮기지 못했어요 — '+((r&&r.message)||'네트워크를 확인해주세요')); return; }
  // 화면 데이터도 맞춤
- (_rpHist||[]).forEach(h=>{ if(h.name===x.name && h._ym===from){ h._ym=to; h.yearMonth=to; } });
- if(Array.isArray(_subPendingData)) _subPendingData.forEach(s=>{ if(s && s.name===x.name && _normYM(s.yearMonth)===from) s.yearMonth=to; });
+ const _rm=h=>{ const rr=_rpRemapDates(h, y, m).rec; Object.keys(h).forEach(k=>{ if(!(k in rr)) delete h[k]; }); Object.assign(h, rr, { yearMonth:to }); };
+ (_rpHist||[]).forEach(h=>{ if(h.name===x.name && h._ym===from){ _rm(h); h._ym=to; } });
+ if(Array.isArray(_subPendingData)) _subPendingData.forEach(s=>{ if(s && s.name===x.name && _normYM(s.yearMonth)===from) _rm(s); });
  try{ const k=MONTHLY_KEY_PREFIX+from.replace(/\s/g,'_'); const sn=JSON.parse(localStorage.getItem(k)||'null');
   if(sn && sn.data && Array.isArray(sn.data.teachers)){ sn.data.teachers=sn.data.teachers.filter(t=>!(t&&t.name===x.name)); if(sn.data.teachers.length) localStorage.setItem(k,JSON.stringify(sn)); else localStorage.removeItem(k); } }catch(_){}
  document.getElementById('rpMoveDlg')?.remove();
  _rpRender(to);
- showToast(`${x.name} 선생님 기록표를 ${to}로 옮겼어요${r.snap?' (옛 달 정산에서도 뺐어요)':''} — 출석 날짜를 한 번 확인해 주세요`);
+ showToast(`${x.name} 선생님 기록표를 ${to}로 옮겼어요${r.snap?' (옛 달 정산에서도 뺐어요)':''}${r.lost?` — ⚠️ 새 달에 없는 날짜라 빠진 수업 ${r.lost}회, 정산에서 확인해 주세요`:' — 날짜도 새 달 달력으로 맞췄어요'}`);
 }
 
 async function recoverSubmissionsFromHistory(){
@@ -21920,12 +21959,14 @@ const _SB_POST = {
   const t=String(b.teacher||''), from=String(b.fromYm||''), to=String(b.toYm||'');
   if(!t || !from || !to || from===to) return { ok:false, message:'옮길 강사·월이 없어요' };
   const H={ 'Content-Type':'application/json', Prefer:'return=minimal' };
-  let moved=0, queued=0, snap=false;
+  let moved=0, queued=0, snap=false, lost=0;
+  const tm=to.match(/(\d+)년\s*(\d+)월/); if(!tm) return { ok:false, message:'옮길 달 형식이 달라요' };
+  const remap=d=>{ const r=_rpRemapDates(d, +tm[1], +tm[2]); lost=Math.max(lost, r.lost.length); return Object.assign(r.rec, { yearMonth:to }); };
   const subs=await _sbAll('submissions?select=id,data&teacher_name=eq.'+_sbQ(t)+'&year_month=eq.'+_sbQ(from));
-  for(const r of subs){ const d=Object.assign({}, r.data||{}, { yearMonth:to });
+  for(const r of subs){ const d=remap(r.data||{});
    await _sbRest('submissions?id=eq.'+r.id, { method:'PATCH', headers:H, body:JSON.stringify({ year_month:to, data:d }) }); moved++; }
   const q=await _sbAll('submission_queue?select=id,data&teacher_name=eq.'+_sbQ(t)+'&year_month=eq.'+_sbQ(from));
-  for(const r of q){ const d=Object.assign({}, r.data||{}, { yearMonth:to });
+  for(const r of q){ const d=remap(r.data||{});
    await _sbRest('submission_queue?id=eq.'+r.id, { method:'PATCH', headers:H, body:JSON.stringify({ year_month:to, data:d }) }); queued++; }
   // 옛 달 정산 스냅샷에 이 강사가 들어 있으면 빼고, 아무도 안 남으면 그 달 스냅샷을 지움
   const ms=await _sbRest('monthly_settlements?select=year_month,data&year_month=eq.'+_sbQ(from));
@@ -21936,7 +21977,7 @@ const _SB_POST = {
    else await _sbRest('monthly_settlements?year_month=eq.'+_sbQ(from), { method:'DELETE' });
   }
   if(!moved && !queued) return { ok:false, message:'그 달 제출본을 찾지 못했어요' };
-  return { ok:true, moved, queued, snap };
+  return { ok:true, moved, queued, snap, lost };
  },
  async saveTiDraft(b){ return _sbRpc('save_draft', { p_teacher:b.teacher, p_draft:b.draft || {} }); },
  async saveSystemSettings(b){
@@ -22938,9 +22979,9 @@ function _goPlan(mode){
   ov.innerHTML='<div style="height:48px;flex-shrink:0;background:#fff;border-bottom:1px solid #E3E1D8;display:flex;align-items:center;justify-content:space-between;padding:0 14px;">'
    +'<span style="font-size:14px;font-weight:800;color:#12603E;display:flex;align-items:center;gap:7px;">🗓️ 계획서</span>'
    +'<button onclick="_closePlan()" aria-label="닫기" style="border:0;background:#f0f0eb;border-radius:9px;width:36px;height:36px;font-size:16px;cursor:pointer;color:#555;">✕</button></div>'
-   +'<iframe id="planAppFrame" src="recreation-plan.html?v=19.75'+_pm+'&t='+Date.now()+'" style="flex:1;width:100%;border:0;display:block;" allow="fullscreen"></iframe>';
+   +'<iframe id="planAppFrame" src="recreation-plan.html?v=19.76'+_pm+'&t='+Date.now()+'" style="flex:1;width:100%;border:0;display:block;" allow="fullscreen"></iframe>';
   document.body.appendChild(ov);
- } else { ov.style.display='flex'; const _pu='recreation-plan.html?v=19.75'+_pm+'&t='+Date.now(); try{ const f=document.getElementById('planAppFrame'); if(f&&f.contentWindow){ f.contentWindow.location.replace(_pu); } else if(f){ f.src=_pu; } }catch(_){ try{ document.getElementById('planAppFrame').src=_pu; }catch(__){} } }
+ } else { ov.style.display='flex'; const _pu='recreation-plan.html?v=19.76'+_pm+'&t='+Date.now(); try{ const f=document.getElementById('planAppFrame'); if(f&&f.contentWindow){ f.contentWindow.location.replace(_pu); } else if(f){ f.src=_pu; } }catch(_){ try{ document.getElementById('planAppFrame').src=_pu; }catch(__){} } }
  try{ document.body.style.overflow='hidden'; }catch(_){}
 }
 /* ═══ v19.71: 증명서 발급(재직·퇴직) — 관리자 홈 카드 ═══
