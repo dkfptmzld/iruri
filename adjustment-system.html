@@ -13,7 +13,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/iruri/icon-192.png">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://dkfptmzld.github.io/iruri/adjustment-system.html">
-<meta property="og:title" content="수업기록표 정산 시스템 v19.78">
+<meta property="og:title" content="수업기록표 정산 시스템 v19.79">
 <meta property="og:description" content="이루리 실버 아카데미 수업기록표 정산 시스템">
 <meta property="og:image" content="https://dkfptmzld.github.io/iruri/og-image.png">
 <meta property="og:image:type" content="image/png">
@@ -22,12 +22,12 @@
 <meta property="og:site_name" content="이루리 실버 아카데미">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="수업기록표 정산 시스템 v19.78">
+<meta name="twitter:title" content="수업기록표 정산 시스템 v19.79">
 <meta name="twitter:description" content="이루리 실버 아카데미 수업기록표 정산 시스템">
 <meta name="twitter:image" content="https://dkfptmzld.github.io/iruri/og-image.png">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>수업기록표 정산 시스템 v19.78</title>
+<title>수업기록표 정산 시스템 v19.79</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
@@ -5159,7 +5159,7 @@ const DEFAULT_CENTERS = [];    // v19.39: 실제 센터 목록은 서버에서 �
  * - 정산 계산 3곳(tiUpdateSettleSummary/submitTiData/엑셀): name+region 매칭
  * - 기존 저장 데이터(region 없음)는 이름만으로 fallback → 호환성 유지
  */
-const SYSTEM_VERSION='v19.78';
+const SYSTEM_VERSION='v19.79';
 const BLOCK_MOBILE_ADMIN = false; // 모바일 관리자 모드 차단 (해제: false로 변경)
 const LS_T='settle_t_v4', LS_C='settle_c_v6', LS_CF='settle_cf_v2';
 /**
@@ -8980,7 +8980,8 @@ function fmtDate(raw){
  try{
   const d = new Date(raw);
   if(isNaN(d)) return String(raw);
-  return d.toISOString().slice(0,10);
+  // v19.79: toISOString은 UTC라 한국 시간 0~9시(예: 서버의 '자정' 날짜)는 하루 앞날로 바뀜 → 기기(한국) 날짜로
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
  }catch(e){ return String(raw); }
 }
 /* ═══ 디버그 로그 무음화 (운영 환경) ═══ */
@@ -12950,7 +12951,7 @@ function _renderSettleAlerts(){
  const host=document.getElementById('settleAlertPanel'); if(!host) return;
  if(STATE.view!=='settle'){ host.style.display='none'; return; }
  host.style.display='block';
- const loadedYm = STATE.data?.teachers?.[0]?.yearMonth || (typeof _getSettlementCycleYm==='function'?_getSettlementCycleYm():'');
+ const loadedYm = STATE.data?.teachers?.[0]?.yearMonth || (typeof _latestSettleYm==='function'?_latestSettleYm():'') || (typeof _getSettlementCycleYm==='function'?_getSettlementCycleYm():'');
  const d=_settleAlertData(loadedYm, _settleAlertMode);
  const modeTitle = _settleAlertMode==='this' ? `📌 이번 정산 알림${loadedYm?' · '+escH(loadedYm):''}` : '📋 전체 보기';
  const tab=(m,txt)=>`<span onclick="_setSettleAlertMode('${m}')" style="cursor:pointer;font-size:11px;font-weight:${_settleAlertMode===m?'800':'600'};color:${_settleAlertMode===m?'#1a4a2e':'#94a3b8'};padding:2px 8px;border-radius:8px;background:${_settleAlertMode===m?'#E7F3EC':'transparent'};white-space:nowrap;">${txt}</span>`;
@@ -18630,7 +18631,10 @@ function populateHistorySelects(){
 function renderYearSummary(snaps, keys){
  const el=document.getElementById('yearSummary');
  if(!el||!keys.length) return;
- const curYear=new Date().getFullYear();
+ // v19.79: 1월엔 올해 기록이 아직 없어 요약이 사라지던 문제 → 기록이 있는 가장 최근 해(올해까지)
+ const _nowY=new Date().getFullYear();
+ const _ys=keys.map(k=>{ const m=String(k).match(/(20\d{2})/); return m?+m[1]:0; }).filter(y=>y && y<=_nowY);
+ const curYear=_ys.length?Math.max(..._ys):_nowY;
  const yearKeys=keys.filter(k=>k.includes(String(curYear)));
  if(!yearKeys.length){ el.innerHTML=''; return; }
  const latest=snaps[yearKeys[yearKeys.length-1]];
@@ -19182,7 +19186,7 @@ function _renderSubPendingList(list){
    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
      <span style="font-size:15px;font-weight:700;color:var(--text);">${s.name}</span>
-     <span style="font-size:13px;color:var(--text2);">${s.yearMonth}</span>
+     <span style="font-size:13px;color:var(--text2);">${escH(s.yearMonth||'')}</span>${s.yearMonthOrig?`<span title="강사가 '${escH(s.yearMonthOrig)}'(으)로 냈는데 서버가 맞는 달로 고쳤어요 — 출석 날짜를 확인해 주세요" style="font-size:11px;font-weight:700;color:#92400E;background:#FEF3C7;border-radius:8px;padding:1px 7px;margin-left:4px;white-space:nowrap;">연도 자동 고침</span>`:''}
      ${badge}
      ${s.byAdmin?`<span title="관리자가 대신 작성·제출" style="background:#FFF6E9;color:#9A6B12;border:1px solid #F0C98A;border-radius:20px;padding:1px 8px;font-size:11px;font-weight:700;">🔑 관리자 대리작성${s.adminBy?` (${esc(s.adminBy)})`:''}</span>`:''}
     </div>
@@ -19207,7 +19211,7 @@ function _renderSubDoneList(list){
   <div style="background:white;border:1px solid var(--border);border-radius:12px;padding:12px 16px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;opacity:.85;">
    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
     <span style="font-size:14px;font-weight:600;color:var(--text);">${s.name}</span>
-    <span style="font-size:13px;color:var(--text2);">${s.yearMonth}</span>
+    <span style="font-size:13px;color:var(--text2);">${escH(s.yearMonth||'')}</span>${s.yearMonthOrig?`<span title="강사가 '${escH(s.yearMonthOrig)}'(으)로 냈는데 서버가 맞는 달로 고쳤어요 — 출석 날짜를 확인해 주세요" style="font-size:11px;font-weight:700;color:#92400E;background:#FEF3C7;border-radius:8px;padding:1px 7px;margin-left:4px;white-space:nowrap;">연도 자동 고침</span>`:''}
     <span style="background:#E8F5EE;color:var(--green);border-radius:20px;padding:1px 8px;font-size:11px;font-weight:600;">반영완료</span>
     ${s.byAdmin?`<span title="관리자가 대신 작성·제출" style="background:#FFF6E9;color:#9A6B12;border:1px solid #F0C98A;border-radius:20px;padding:1px 8px;font-size:11px;font-weight:700;">🔑 관리자 대리작성</span>`:''}
    </div>
@@ -19337,7 +19341,7 @@ function exportAllMonthlyData(){
  const blob = new Blob([JSON.stringify(result, null, 2)], { type: 'application/json' });
  const url  = URL.createObjectURL(blob);
  const a    = document.createElement('a');
- const date = new Date().toISOString().slice(0,10);
+ const _d = new Date(), date = `${_d.getFullYear()}-${String(_d.getMonth()+1).padStart(2,'0')}-${String(_d.getDate()).padStart(2,'0')}`;   // v19.79: 한국 날짜
  a.href = url;
  a.download = `이루리_정산백업_${date}.json`;
  a.click();
@@ -22875,9 +22879,9 @@ function _goPlan(mode){
   ov.innerHTML='<div style="height:48px;flex-shrink:0;background:#fff;border-bottom:1px solid #E3E1D8;display:flex;align-items:center;justify-content:space-between;padding:0 14px;">'
    +'<span style="font-size:14px;font-weight:800;color:#12603E;display:flex;align-items:center;gap:7px;">🗓️ 계획서</span>'
    +'<button onclick="_closePlan()" aria-label="닫기" style="border:0;background:#f0f0eb;border-radius:9px;width:36px;height:36px;font-size:16px;cursor:pointer;color:#555;">✕</button></div>'
-   +'<iframe id="planAppFrame" src="recreation-plan.html?v=19.78'+_pm+'&t='+Date.now()+'" style="flex:1;width:100%;border:0;display:block;" allow="fullscreen"></iframe>';
+   +'<iframe id="planAppFrame" src="recreation-plan.html?v=19.79'+_pm+'&t='+Date.now()+'" style="flex:1;width:100%;border:0;display:block;" allow="fullscreen"></iframe>';
   document.body.appendChild(ov);
- } else { ov.style.display='flex'; const _pu='recreation-plan.html?v=19.78'+_pm+'&t='+Date.now(); try{ const f=document.getElementById('planAppFrame'); if(f&&f.contentWindow){ f.contentWindow.location.replace(_pu); } else if(f){ f.src=_pu; } }catch(_){ try{ document.getElementById('planAppFrame').src=_pu; }catch(__){} } }
+ } else { ov.style.display='flex'; const _pu='recreation-plan.html?v=19.79'+_pm+'&t='+Date.now(); try{ const f=document.getElementById('planAppFrame'); if(f&&f.contentWindow){ f.contentWindow.location.replace(_pu); } else if(f){ f.src=_pu; } }catch(_){ try{ document.getElementById('planAppFrame').src=_pu; }catch(__){} } }
  try{ document.body.style.overflow='hidden'; }catch(_){}
 }
 /* ═══ v19.71: 증명서 발급(재직·퇴직) — 관리자 홈 카드 ═══
@@ -24240,23 +24244,19 @@ function enterTeacherMode(){
  // 이번 달 제출 이력 있으면 완료 화면 먼저 표시
  const teacher = window._loggedInTeacher || '';
  if(teacher){
-  const now = new Date();
-  const curYM = `${now.getFullYear()}년 ${now.getMonth()+1}월`;
-  // sessionStorage 캐시 먼저 확인 후 localStorage도 갱신
-  if(sessionStorage.getItem('ti_submitted_'+teacher) !== curYM){
+  // v19.79: '오늘 달'이 아니라 '아직 정산 중인 달(다음 달 10일 전)' 제출본을 찾음 — 1일~10일에 지난달 제출을 못 알아보던 문제
+  const _openYm = list => { const ok=(list||[]).map(h=>h&&h.yearMonth).filter(y=>y && _settlementOpen(y, new Date())); return ok.length ? ok.sort(_cmpYM).pop() : ''; };
+  if(!sessionStorage.getItem('ti_submitted_'+teacher) || !_settlementOpen(sessionStorage.getItem('ti_submitted_'+teacher), new Date())){
    gasGet({ action:'getHistory', teacher })
    .then(r=>{
-    if(r.ok && r.data && r.data.some(h=>h.yearMonth===curYM)){
-     sessionStorage.setItem('ti_submitted_'+teacher, curYM);
-    }
+    const y = (r.ok && r.data) ? _openYm(r.data) : '';
+    if(y) sessionStorage.setItem('ti_submitted_'+teacher, y);
    })
    .catch(()=>{
     const historyKey = 'ti_submit_history_' + teacher;
     try{
-     const history = JSON.parse(localStorage.getItem(historyKey)||'[]');
-     if(history.some(h=>h.yearMonth===curYM)){
-      sessionStorage.setItem('ti_submitted_'+teacher, curYM);
-     }
+     const y = _openYm(JSON.parse(localStorage.getItem(historyKey)||'[]'));
+     if(y) sessionStorage.setItem('ti_submitted_'+teacher, y);
     }catch(e){}
    });
   }
@@ -25378,9 +25378,10 @@ function stopAutoSave(){
  */
 function _draftCycleStart(){
  const n = new Date();
- const base = n.getDate() >= 10
-  ? new Date(n.getFullYear(), n.getMonth(), 10)
-  : new Date(n.getFullYear(), n.getMonth() - 1, 10); // 1월이면 작년 12월로 자동 처리
+ // v19.79: 10일 → 11일. 10일은 지난달 마감일이라 그날 쓰던 지난달 임시저장이 지워지던 문제
+ const base = n.getDate() >= 11
+  ? new Date(n.getFullYear(), n.getMonth(), 11)
+  : new Date(n.getFullYear(), n.getMonth() - 1, 11); // 1월이면 작년 12월로 자동 처리
  base.setHours(0, 0, 0, 0);
  return base.getTime();
 }
@@ -25412,7 +25413,7 @@ function _ymMonth(ymStr){ const m=/(\d+)\s*월/.exec(ymStr||''); return m ? (+m[
 // 제출월의 '다음 달 10일 00:00' 전이면 정산 진행중(true), 그 이후면 정산완료(false)
 function _settlementOpen(ymStr, now){
  const m=/(\d+)\s*년\s*(\d+)\s*월/.exec(ymStr||''); if(!m) return false;
- const cutoff = new Date((+m[1]), (+m[2]), 10, 0,0,0,0); // 월 인덱스 = 제출월(human)+1 → 다음 달 10일
+ const cutoff = new Date((+m[1]), (+m[2]), 11, 0,0,0,0); // 월 인덱스 = 제출월(human)+1 → 다음 달 10일까지(11일 0시 전) — v19.79: 10일 당일도 마감 전(기록표 기본 달·정산 주기와 같게)
  return (now||new Date()) < cutoff;
 }
 // 진입 다이얼로그 계획: {type:'submitted',month} | {type:'draft',savedAt} | null
@@ -27011,9 +27012,8 @@ function _renderHistoryCards(history) {
    }
   }
   // 정산완료 여부: GAS isFinalized OR 현재 월이 아닌 과거 기록은 완료로 간주
-  const now = new Date();
-  const curYm = `${now.getFullYear()}년 ${now.getMonth()+1}월`;
-  const isPastMonth = (entry.yearMonth || '') !== curYm;
+  // v19.79: '이번 달이 아니면 정산완료'로 보던 것을 '정산 마감(다음 달 10일)이 지났으면'으로 — 1일이 되자마자 지난달 제출본이 정산완료로 뜨던 문제
+  const isPastMonth = !_settlementOpen(entry.yearMonth || '', new Date());
   const isFinalized = entry.isFinalized === true || isPastMonth;
   if(!isFinalized){
    return `
